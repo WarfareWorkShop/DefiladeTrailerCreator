@@ -75,6 +75,6 @@ Priorities may change with testing and community feedback. No release dates are 
 
 ## Credits and license
 
-Created by **Warfare WorkShop** from the camera experiments behind the [Spanish Army](https://www.nexusmods.com/defilade/mods/281) trailer. Special thanks to **P3LAY** for creating DefiladeSE and sharing it with the community. [Full credits](docs/CREDITS.txt).
+Created by **Warfare WorkShop** from the camera experiments behind the [Spanish Army trailer](https://www.youtube.com/watch?v=Iu7ik0aOFvY). Special thanks to **P3LAY** for creating DefiladeSE and sharing it with the community. [Full credits](docs/CREDITS.txt).
 
 The project code is available under the [MIT License](LICENSE).
