@@ -1,0 +1,7 @@
+{
+  "shots": [
+    {"kind":"infantry","frame":"wide","motion":"push","seconds":4,"speed":1},
+    {"kind":"vehicle","frame":"action","motion":"orbit","seconds":5,"speed":0.5},
+    {"kind":"vehicle","frame":"close","motion":"hold","seconds":3,"speed":0.25}
+  ]
+}

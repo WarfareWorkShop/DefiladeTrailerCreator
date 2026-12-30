@@ -1,0 +1,8 @@
+[21:40:11] [INFO] [DefiladeSE] Initialized v1.3.2 on Godot 4.7.1-stable (defilade_mt9g)
+[21:40:18] [INFO] [DefiladeSE] Loaded mod: Ejército Español (Spain) v1.2.13 by Warfare WorkShop
+[21:40:18] [INFO] [DefiladeSE] Loaded mod: Defilade Trailer Creator v0.1.0 by Warfare WorkShop
+LAB START RTS 173547560 RTS
+       [0] _quad_side (res://scripts/world/mud_walls.gd:1011)
+       [10] _on_start_requested (res://scripts/core/game.gd:3598)
+ERROR: Out of memory
+       [0] _quad_side (res://scripts/world/mud_walls.gd:1011)

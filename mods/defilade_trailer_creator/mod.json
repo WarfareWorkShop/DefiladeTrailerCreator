@@ -1,0 +1,12 @@
+{
+  "id": "defilade_trailer_creator",
+  "name": "Defilade Trailer Creator",
+  "short_name": "Trailer Creator",
+  "author": "Warfare WorkShop",
+  "version": "0.1.0",
+  "entry": "main.gd",
+  "priority": 700,
+  "depends": [],
+  "battle_process": "one",
+  "description": "Ctrl + F8 · Direct shots in a local match manually or with an external AI agent. Choose Auto, EN or ES in the editor. / Dirige planos en partidas locales a mano o con un agente de IA externo. Elige Auto, EN o ES en el editor."
+}

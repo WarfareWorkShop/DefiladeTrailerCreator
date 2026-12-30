@@ -1,2 +1,80 @@
-# DefiladeTrailerCreator
-A cinematic toolkit for Defilade powered by DefiladeSE. Create custom trailers with free camera controls, unit tracking, slow motion, cinematic shot sequences and optional AI-assisted direction. Features manual and external AI agent workflows, with full English and Spanish support.
+![Defilade Trailer Creator by Warfare WorkShop](docs/Defilade_Trailer_Creator_Banner.png)
+
+# Defilade Trailer Creator
+
+Direct a cinematic sequence in a local **Defilade** battle. Follow a squad, orbit a tank or fly the camera over a convoy. Build the sequence by hand, ask an external AI agent to plan it, or switch between both workflows.
+
+**0.1.0 alpha** · English and Spanish · [Player guide / Guía del jugador](mods/defilade_trailer_creator/README.md) · [Report an issue](https://github.com/WarfareWorkShop/DefiladeTrailerCreator/issues)
+
+> **Playback advances the live battle.** Replaying a sequence shows what happens next. Use an external recorder to save video. This alpha has no rewind or built-in MP4 export.
+
+## Installation
+
+1. Install [Defilade Script Extender and Mod Menu](https://www.nexusmods.com/defilade/mods/3) by P3LAY. The prototype was tested with DefiladeSE 1.3.2.
+2. Close Defilade. [Download the repository](https://github.com/WarfareWorkShop/DefiladeTrailerCreator/archive/refs/heads/main.zip) and extract it.
+3. Copy the entire [defilade_trailer_creator](mods/defilade_trailer_creator) folder from inside `mods` to your game's `mods` directory. Check for `Defilade/mods/defilade_trailer_creator/mod.json`.
+4. Start a **single-process local skirmish**. Once the battle is running, press **Ctrl + F8**. The editor opens with the battle paused.
+
+Choose **Auto**, **EN** or **ES** in the editor or in the F9 settings. Auto follows the game language and defaults to English. Spanish Army is optional.
+
+## Direct your first sequence
+
+![Manual camera controls and shot sequence](docs/manual_en.jpg)
+
+Click a friendly unit or browse infantry, vehicles and helicopters. Choose a framing, movement, speed and duration, then click **Add shot**. Try this 12-second sequence with a squad and a tank.
+
+| Shot | Subject | Framing | Movement | Speed | Duration |
+| --- | --- | --- | --- | --- | --- |
+| 01 | Infantry | Wide | Push in | 1× | 4 s |
+| 02 | Tank | Action | Orbit | 0.5× | 5 s |
+| 03 | Tank | Close | Hold | 0.25× | 3 s |
+
+**Hold** follows the subject from a fixed angle. **Push in** moves closer. **Orbit** arcs around the subject. Speed changes the simulation while duration measures real seconds.
+
+Select a numbered shot to review it. Use the arrows to reorder shots, **Update** to replace the selected framing and **Delete** to remove a shot. A sequence holds up to 12 shots of 1–15 seconds each. **Play** hides the interface and pauses the battle when the sequence ends.
+
+| Control | Action |
+| --- | --- |
+| Ctrl + F8 | Open the editor or restore the original view |
+| WASD · Q / E · Shift | Move, change height or move faster. Moving detaches the camera |
+| Right drag · Mouse wheel | Rotate or orbit, and zoom |
+| Space | Toggle pause in Manual |
+| H | Toggle clean view or interrupt playback |
+| Esc | Leave the text field, stop playback, restore the panels or exit |
+
+## Optional AI direction
+
+![AI agent brief and test still settings](docs/agent_en.jpg)
+
+> Give me a 12-second teaser. Open with the infantry, orbit the lead tank and finish with a close-up of the turret.
+
+Choose **AI agent**, write a brief and select **Save brief for the agent**. Open the project or installed mod directory in an external agent with PowerShell access. Ask it to follow [AGENTS.md](AGENTS.md) and direct the sequence. Saving a brief does not launch a model.
+
+The agent can read the brief and friendly unit inventory, load a complete [JSON plan](mods/defilade_trailer_creator/example.json), play it and stop it. **Allow test stills** is off by default. When enabled, each preview replaces the previous paused frame. Switch back to **Manual** to close the local mailbox and refine the same sequence.
+
+The mod does not upload files. Check your external agent's data settings before sharing briefs or images. Manual mode works independently of AI software.
+
+## Alpha status and testing
+
+The sequence stays in memory during the current match. JSON plans can be reused with updated unit IDs. Replace shots that lose their subject. The camera checks terrain height but can pass through buildings. Online play and manual project saves are unsupported.
+
+The bilingual build passed 65 graphical checks and 60 headless checks with simulated units. The screenshots above show the editor over a frame from the Spanish Army trailer. **Live battle validation is pending.** An isolated test ran out of memory while generating the map before the editor opened.
+
+See [QA instructions and results](docs/QA.md) to reproduce the tests. For bug reports, include game and DefiladeSE versions, active mods, resolution, language, editing mode and steps to reproduce.
+
+## Proposed roadmap
+
+| Milestone | Goal |
+| --- | --- |
+| 0.2 | Smooth tracking through turns, improve framing on slopes and recover lost subjects |
+| 0.3 | Explore recording, audio synchronization and MP4 export |
+| 0.4 | Define camera paths with position and framing keyframes |
+| 0.5 | Coordinate cuts with battle events such as convoy arrivals and flyovers |
+
+Priorities may change with testing and community feedback. No release dates are confirmed.
+
+## Credits and license
+
+Created by **Warfare WorkShop** from the camera experiments behind the Spanish Army trailer. Special thanks to **P3LAY** for creating DefiladeSE and sharing it with the community. [Full credits](docs/CREDITS.txt).
+
+The project code is available under the [MIT License](LICENSE).

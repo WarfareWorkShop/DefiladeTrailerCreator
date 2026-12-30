@@ -23,3 +23,19 @@ mono_crash.*.json
 *.exe
 # Uncomment if your project does not version PCK files as runtime dependencies.
 # *.pck
+
+# Trailer Creator
+*.zip
+*.tmp
+.godot/
+*.log
+*.uid
+*.import
+*.mp4
+*.mov
+*.mkv
+*.avi
+local/
+*.bak
+*.pck
+docs/NEXUSMODS*
