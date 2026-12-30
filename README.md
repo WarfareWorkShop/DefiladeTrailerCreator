@@ -2,6 +2,8 @@
 
 # Defilade Trailer Creator
 
+<p align="center"><a href="https://ko-fi.com/X8E02CYVBM"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support Warfare WorkShop on Ko-fi"></a></p>
+
 Direct a cinematic sequence in a local **Defilade** battle. Follow a squad, orbit a tank or fly the camera over a convoy. Build the sequence by hand, ask an external AI agent to plan it, or switch between both workflows.
 
 **0.1.0 alpha** · English and Spanish · [Player guide / Guía del jugador](mods/defilade_trailer_creator/README.md) · [Report an issue](https://github.com/WarfareWorkShop/DefiladeTrailerCreator/issues)
@@ -78,3 +80,9 @@ Priorities may change with testing and community feedback. No release dates are 
 Created by **Warfare WorkShop** from the camera experiments behind the [Spanish Army trailer](https://www.youtube.com/watch?v=Iu7ik0aOFvY). Special thanks to **P3LAY** for creating DefiladeSE and sharing it with the community. [Full credits](docs/CREDITS.txt).
 
 The project code is available under the [MIT License](LICENSE).
+
+## Support Warfare WorkShop
+
+If you find this project useful, consider buying me a coffee on Ko-fi. Your support helps me spend more time on development and testing.
+
+<p align="center"><a href="https://ko-fi.com/X8E02CYVBM"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support Warfare WorkShop on Ko-fi"></a></p>
