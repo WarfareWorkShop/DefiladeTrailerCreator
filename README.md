@@ -15,7 +15,7 @@ Direct a cinematic sequence in a local **Defilade** battle. Follow a squad, orbi
 3. Copy the entire [defilade_trailer_creator](mods/defilade_trailer_creator) folder from inside `mods` to your game's `mods` directory. Check for `Defilade/mods/defilade_trailer_creator/mod.json`.
 4. Start a **single-process local skirmish**. Once the battle is running, press **Ctrl + F8**. The editor opens with the battle paused.
 
-Choose **Auto**, **EN** or **ES** in the editor or in the F9 settings. Auto follows the game language and defaults to English. Spanish Army is optional.
+Choose **Auto**, **EN** or **ES** in the editor or in the F9 settings. Auto follows the game language and defaults to English. [Spanish Army](https://www.nexusmods.com/defilade/mods/281) is optional.
 
 ## Direct your first sequence
 
@@ -58,7 +58,7 @@ The mod does not upload files. Check your external agent's data settings before 
 
 The sequence stays in memory during the current match. JSON plans can be reused with updated unit IDs. Replace shots that lose their subject. The camera checks terrain height but can pass through buildings. Online play and manual project saves are unsupported.
 
-The bilingual build passed 65 graphical checks and 60 headless checks with simulated units. The screenshots above show the editor over a frame from the Spanish Army trailer. **Live battle validation is pending.** An isolated test ran out of memory while generating the map before the editor opened.
+The bilingual build passed 65 graphical checks and 60 headless checks with simulated units. The screenshots above show the editor over a frame from the [Spanish Army](https://www.nexusmods.com/defilade/mods/281) trailer. **Live battle validation is pending.** An isolated test ran out of memory while generating the map before the editor opened.
 
 See [QA instructions and results](docs/QA.md) to reproduce the tests. For bug reports, include game and DefiladeSE versions, active mods, resolution, language, editing mode and steps to reproduce.
 
@@ -75,6 +75,6 @@ Priorities may change with testing and community feedback. No release dates are 
 
 ## Credits and license
 
-Created by **Warfare WorkShop** from the camera experiments behind the Spanish Army trailer. Special thanks to **P3LAY** for creating DefiladeSE and sharing it with the community. [Full credits](docs/CREDITS.txt).
+Created by **Warfare WorkShop** from the camera experiments behind the [Spanish Army](https://www.nexusmods.com/defilade/mods/281) trailer. Special thanks to **P3LAY** for creating DefiladeSE and sharing it with the community. [Full credits](docs/CREDITS.txt).
 
 The project code is available under the [MIT License](LICENSE).
