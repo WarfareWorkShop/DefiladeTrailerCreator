@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.0 — 2027-01-01 (dev/0.3.0-capture-export)
+
+### Añadido
+- **Captura asíncrona de fotogramas (`recorder.gd`)**: cola acotada (`MAX_QUEUE = 8`) con hilo en segundo plano (`Thread` + `Mutex` + `Semaphore`), ajustes F9 (`capture_fps`: `24/30/60`, `capture_height`: `Source/1080p/720p`, `capture_format`: `JPG/PNG`) y escalado con dimensiones pares.
+- **Hojas de montaje y sincronización de audio**: cada toma genera `frames.ffconcat` (con fotograma final repetido según especificación FFmpeg), `take.json`, `markers.csv` (RFC 4180) y `markers.srt`.
+- **Plan de audio opcional retrocompatible (`director.gd`)**: soporte de bloque `audio` (`music`, `music_volume`, `music_offset`, `fade_in`, `fade_out` y hasta 32 `cues` temporizados) con validación atómica.
+- **Exportación local MP4 con FFmpeg (`Export.ps1`)**: detección automática de codificador (`libx264`, `h264_nvenc`, `libopenh264`, `mpeg4`) con respaldo por software si falla NVENC, resoluciones `source`/`720p`/`1080p`/`1440p`/`4k`, mezcla de música y cues con `adelay`/`afade`/`amix`, protección contra sobrescritura (`-Force`), rutas Unicode con espacios y verificación automática con `ffprobe`.
+- **Integración UI y agente**: botón `● Rec` / `● Grabar` en la tira de secuencia, operaciones `record` y `export` en `Director.ps1` / `bridge.gd`, nuevos metadatos en `response.json` (`recording`, `has_audio`, `last_take`).
+- **QA ampliada a `128` checks headless y `139` checks gráficos** más prueba E2E real con Godot `4.4.1`, FFmpeg y `ffprobe` (`h264` + `aac`, música + cue retardado, ruta Unicode).
+
+### Corregido
+- Sustitución de especificador no soportado `%.2gx` por `String.num(..., 2)` en `recorder.gd`.
+- `director.load_plan()` ahora reinicia `playing = false` y `recoveries = 0` al cargar una nueva secuencia.
+- Añadido `'720p'` a `ValidateSet` de `-Resolution` en `Export.ps1`.
+
+### Notas de validación
+- Verificado en Godot `4.4.1` (API y unidades simuladas) y FFmpeg/`ffprobe` reales: `128/128` headless, `139/139` gráficos y `EXPORT_QA=PASS`, `0` errores.
+- **Pendiente**: validación en partida real dentro de **Defilade + DefiladeSE**.
+
 ## 0.2.0 — 2026-12-31 (dev/0.2.0-milestone)
 
 ### Añadido

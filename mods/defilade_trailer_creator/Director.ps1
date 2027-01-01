@@ -20,7 +20,13 @@ if ($locale -ne 'es') { $locale = 'en' }
 $words = $catalog.$locale
 if ($Language -notin 'auto','en','es') { throw $words.cli_language }
 if ($Action -eq 'help') { return $words.cli_help }
-if ($Action -notin 'status','plan','play','stop','preview') { throw "$($words.unknown_command). $($words.cli_help)" }
+if ($Action -notin 'status','plan','play','record','stop','preview','export') { throw "$($words.unknown_command). $($words.cli_help)" }
+if ($Action -eq 'export') {
+    $exportScript = Join-Path $PSScriptRoot 'Export.ps1'
+    $exportArgs = @{ Mailbox = $Mailbox; Language = $Language }
+    if ($Plan) { $exportArgs.TakeDir = $Plan }
+    return (& $exportScript @exportArgs)
+}
 if (!(Test-Path -LiteralPath $sessionFile)) { throw $words.cli_start }
 $session = $meta.session
 if ($session -notmatch '^[0-9a-f]{24}$') { throw $words.cli_session }
@@ -39,6 +45,7 @@ if ($Action -eq 'plan') {
     [object[]]$shotsArray = @($data.shots)
     if ($shotsArray.Count -lt 1 -or $shotsArray.Count -gt 12) { throw $words.expected_1_to_12_shots }
     $request.shots = [object[]]$shotsArray
+    if ($null -ne $data.audio) { $request.audio = $data.audio }
 }
 $encoding = [Text.UTF8Encoding]::new($false)
 $payload = $request | ConvertTo-Json -Compress -Depth 10

@@ -109,7 +109,7 @@ func setup(strings,preference):
  var h=row(v)
  caption(h,"DEFILADE",16,GOLD)
  caption(h,"TRAILER CREATOR",16)
- caption(h,"  0.2.0",12,MUTED,true)
+ caption(h,"  0.3.0",12,MUTED,true)
  button(h,"exit","×",34)
  h=row(v)
  caption(h,words.language,14,MUTED,true)
@@ -178,7 +178,8 @@ func setup(strings,preference):
  h=row(v)
  caption(h,words.sequence,14,GOLD)
  summary=caption(h,"",14,TEXT,true)
- button(h,"play",words.play,146,false,true)
+ button(h,"rec",words.rec,76,true)
+ button(h,"play",words.play,126,false,true)
  h=row(v)
  for i in 12:button(h,"cut"+str(i),"%02d"%(i+1),0,true)
  h=row(v)
@@ -212,7 +213,7 @@ func contains(point):
 func select(prefix,count,choice):
  for i in count:buttons[prefix+str(i)].set_pressed_no_signal(i==choice)
 
-func update_view(d,ai,paused,note):
+func update_view(d,ai,paused,note,rec_armed=false):
  var r=d.rig
  manual.visible=not ai
  agent.visible=ai
@@ -242,6 +243,8 @@ func update_view(d,ai,paused,note):
  buttons.right.disabled=ai or idx<0 or idx>=d.shots.size()-1
  buttons.replace.disabled=ai or idx<0
  buttons.remove.disabled=ai or idx<0
+ buttons.rec.disabled=ai or idx<0
+ buttons.rec.set_pressed_no_signal(rec_armed)
  buttons.play.disabled=idx<0
  if idx<0:details.text=words.first_shot
  else:

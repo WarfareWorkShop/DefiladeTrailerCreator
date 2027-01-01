@@ -11,8 +11,10 @@ Entorno de ejecución: Windows (Windows PowerShell `5.1`), Godot `4.4.1-stable` 
 | Desarrollo Run 1 | `0.2.0` | Gráfico | 98 | 11 | `SCRIPT ERROR` | 1 | 12 437 ms | `FAIL` (corregido) |
 | Desarrollo Run 2 (tras fix `float(rate)` + `animate` guard + `await` baseline) | `0.2.0` | Headless | 93 | 0 | 0 | 0 | 8 564 ms | `PASS` |
 | Desarrollo Run 2 | `0.2.0` | Gráfico | 98 | 0 | 0 | 0 | 14 375 ms | `PASS` |
-| Pre-release (tras fix yaw final + `shot_focus` + `play()` + pruebas extra) | `0.2.0` | Headless | **114** | **0** | **0** | **0** | **12 468 ms** | **`PASS`** |
-| Pre-release | `0.2.0` | Gráfico | **119** | **0** | **0** | **0** | **15 583 ms** | **`PASS`** |
+| Pre-release (tras fix yaw final + `shot_focus` + `play()` + pruebas extra) | `0.2.0` | Headless | 114 | 0 | 0 | 0 | 12 468 ms | `PASS` |
+| Pre-release | `0.2.0` | Gráfico | 119 | 0 | 0 | 0 | 15 583 ms | `PASS` |
+| Hito 0.3.0 (captura asíncrona + hojas NLE + audio + FFmpeg E2E) | `0.3.0` | Headless | **128** | **0** | **0** | **0** | **9 585 ms** | **`PASS`** |
+| Hito 0.3.0 (captura real + `ffprobe` MP4 `h264`/`aac` Unicode) | `0.3.0` | Gráfico + FFmpeg | **139** | **0** | **0** | **0** | **15 576 ms** | **`PASS`** |
 
 ## Verificación visual local (0.2.0)
 

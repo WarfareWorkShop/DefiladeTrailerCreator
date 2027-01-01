@@ -14,7 +14,7 @@
 | P0 | 0.2.x | Validación en partida real Defilade 0.1.283 + DefiladeSE 1.3.2 | Completar checklist de [TEST_PLAN.md](TEST_PLAN.md) sin OOM, errores ni pérdida de estado al salir. | `PENDING_ENV` |
 | P1 | 0.2.x | Guardado/carga manual de JSON desde panel | Importar/exportar planes sin depender de `Director.ps1`. | `PLANNED` |
 | P1 | 0.2.x | Raycast de oclusión contra edificios/props (opcional seguro) | Evitar clipping con estructuras en Defilade real sin coste alto por frame. | `PLANNED` |
-| P2 | 0.3 | Pipeline de captura y exportación FFmpeg local | Integración opcional con FFmpeg/NVENC sin bloquear el juego y con rutas Unicode seguras. | `PLANNED` |
-| P2 | 0.3 | Marcadores y sincronización de audio | Respetar audio original/radio del mod sin depender de servicios externos. | `PLANNED` |
+| P2 | 0.3 | Pipeline de captura y exportación FFmpeg local | `recorder.gd` + `Export.ps1` + verificación `ffprobe` E2E completados en simulación. | `VERIFIED_SIM` |
+| P2 | 0.3 | Marcadores y sincronización de audio | Bloque `audio` opcional, `markers.csv`, `markers.srt` y mezcla `adelay`/`afade`/`amix`. | `VERIFIED_SIM` |
 | P3 | 0.4 | Keyframes y splines (Catmull-Rom / Bézier) | Trayectorias continuas con control de velocidad y FOV por keyframe. | `PLANNED` |
 | P3 | 0.5 | Director por eventos de batalla | Reaccionar a fuego, destrucción, llegadas y sobrevuelos con histéresis de corte. | `PLANNED` |

@@ -15,6 +15,9 @@ var online=false
 var lang="es-ES"
 var preference="Auto"
 var recover_pref="Recover"
+var capture_fps="30"
+var capture_height="1080p"
+var capture_format="JPG"
 var ground_fn: Callable=Callable()
 var soldiers=[]
 var vehicles=[]
@@ -35,10 +38,20 @@ func get_vehicles():return vehicles
 func get_player_team():return 0
 func ground_y(p):return ground_fn.call(p) if ground_fn.is_valid() else 0.0
 func register_setting(_key,_spec):pass
-func get_setting(key,_fallback):return recover_pref if key=="recover_lost" else preference
+func get_setting(key,_fallback):
+ match key:
+  "recover_lost":return recover_pref
+  "capture_fps":return capture_fps
+  "capture_height":return capture_height
+  "capture_format":return capture_format
+  _:return preference
 func set_setting(key,value):
- if key=="recover_lost":recover_pref=value
- else:preference=value
+ match key:
+  "recover_lost":recover_pref=value
+  "capture_fps":capture_fps=value
+  "capture_height":capture_height=value
+  "capture_format":capture_format=value
+  _:preference=value
 func load_json(file,_fallback):return JSON.parse_string(FileAccess.get_file_as_string("mod/"+file))
 func on(_key,_handler):pass
 func notify(_text,_type="info",_seconds=3):pass
@@ -480,6 +493,7 @@ func _ready():
  for cut_i in 12:
   max_state=d.tick(1.05)
  check(max_state=="done" and d.index==11,"12-shot sequence reaches done cleanly state="+max_state+" idx="+str(d.index))
+ editor.stop("done")
 
  # 8e. Unit filtering edge cases (hp=0, destroyed, bay_hidden, Wreck_)
  var bad_hp=actor("BadHP",0)
@@ -513,6 +527,53 @@ func _ready():
  r.reset(ortho)
  check(r.lens.global_transform.is_finite() and r.distance>=3.0,"orthogonal camera reset finite")
  ortho.queue_free()
+
+ # 9. Milestone 0.3.0 checks (audio plan validation, cue sheets, recorder guards)
+ check(d.load_plan([{"kind":"free","frame":"wide","seconds":2}],{"music":"theme.wav","music_volume":0.8,"music_offset":1.5,"fade_in":0.5,"fade_out":1.0,"cues":[{"time":0.5,"label":"Radio, contact!","volume":1.2}]})=="ok","valid audio plan")
+ check(d.audio_plan.has("music") and d.audio_plan.cues.size()==1,"audio plan stored")
+ check(d.load_plan([{"kind":"free","frame":"wide","seconds":2}],{"bad_key":1})=="unknown_audio_field","reject unknown audio field")
+ check(d.audio_plan.has("music"),"atomic reject preserves audio plan")
+ check(d.load_plan([{"kind":"free","frame":"wide","seconds":2}],{"music_volume":5.0})=="invalid_audio","reject invalid music volume")
+ check(d.load_plan([{"kind":"free","frame":"wide","seconds":2}],{"cues":[{"time":-1.0}]})=="invalid_audio","reject negative cue time")
+ check(d.load_plan([{"kind":"free","frame":"wide","seconds":2}])=="ok" and d.audio_plan.is_empty(),"plain 0.1/0.2 plan clears audio")
+
+ var test_rec=editor.modules.recorder.new()
+ test_rec.configure("24","720p","PNG")
+ check(test_rec.target_fps==24 and test_rec.max_height==720 and test_rec.fmt=="png","recorder configure 24/720p/PNG")
+ test_rec.configure("60","Source","JPG")
+ check(test_rec.target_fps==60 and test_rec.max_height==0 and test_rec.fmt=="jpg","recorder configure 60/Source/JPG")
+ var sheet_dir=ProjectSettings.globalize_path("user://dtc_sheet_test")
+ var sheet_meta={"version":"0.3.0","take_id":"take_test","fps":30,"format":"jpg","duration":2.0,"markers":[{"t":0.0,"sim_t":0.0,"kind":"start","shot":1,"speed":1.0,"label":"Intro, start"},{"t":1.0,"sim_t":0.5,"kind":"cut","shot":2,"speed":0.5,"label":"Slow \"mo\""}]}
+ var sheet_frames=[{"file":"frame_000001.jpg","t":0.0},{"file":"frame_000002.jpg","t":0.5},{"file":"frame_000003.jpg","t":1.2}]
+ check(test_rec.write_cue_sheets(sheet_dir,sheet_meta,sheet_frames),"write_cue_sheets succeeds")
+ var ff_text=FileAccess.get_file_as_string(sheet_dir.path_join("frames.ffconcat"))
+ check(ff_text.begins_with("ffconcat version 1.0") and ff_text.count("frame_000003.jpg")==2,"ffconcat holds final frame")
+ var csv_text=FileAccess.get_file_as_string(sheet_dir.path_join("markers.csv"))
+ check(csv_text.find("\"Intro, start\"")>=0 and csv_text.find("\"Slow \"\"mo\"\"\"")>=0,"csv escapes commas and quotes")
+ var srt_text=FileAccess.get_file_as_string(sheet_dir.path_join("markers.srt"))
+ check(srt_text.find("00:00:00,000 -->")>=0 and srt_text.find("[cut] Shot 02")>=0,"srt cue formatting")
+ if not visual:
+  var h_res=test_rec.start(d)
+  check(not h_res.ok and h_res.error=="no_renderer","recorder denies headless capture")
+ else:
+  editor.stop("ready")
+  editor.refresh()
+  await get_tree().process_frame
+  await get_tree().process_frame
+  await click_button(editor.ui.buttons.rec)
+  check(editor.record_armed,"rec toggle arms capture")
+  await click_button(editor.ui.buttons.rec)
+  check(not editor.record_armed,"rec toggle disarms capture")
+  check(editor.play(true),"graphical capture starts")
+  for cap_i in 12:
+   editor._process(0.05)
+   await RenderingServer.frame_post_draw
+  editor.stop("done")
+  check(not editor.recorder.active,"capture stops cleanly")
+  check(int(editor.last_take.get("frames",0))>=2,"real graphical frames captured="+str(editor.last_take.get("frames",0)))
+  check(int(editor.last_take.get("write_errors",1))==0,"zero frame write errors")
+  check(FileAccess.file_exists(str(editor.last_take.take_dir).path_join("frames.ffconcat")),"real take ffconcat exists")
+  FileAccess.open("take_dir.txt",FileAccess.WRITE).store_string(str(editor.last_take.take_dir))
  editor.leave()
 
  print("QA ",checks," checks, failures=",failed)

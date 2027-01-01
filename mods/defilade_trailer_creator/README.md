@@ -1,4 +1,4 @@
-# Defilade Trailer Creator · 0.2.0
+# Defilade Trailer Creator · 0.3.0
 
 [English](#english) · [Español](#español)
 
@@ -13,7 +13,7 @@ A Warfare WorkShop prototype for directing shots in local skirmishes. Compose a 
 3. In **Manual**, click a friendly unit or use the categories and arrows. Choose Wide, Action or Close. Combine the framing with Hold, Push in, Orbit or Pull out. Hold follows the unit smoothly through turns. Configure **Lost unit** in F9 (**Recover**, **Hold** or **Stop**) if a subject is destroyed mid-take.
 4. Choose the speed and duration, press **Add shot** and repeat. Speed controls the simulation. Four seconds at 0.5× show about two seconds of battle. Each shot lasts 1–15 seconds.
 5. Select a numbered shot to recall it. Use the sequence arrows to reorder shots, **Update** to replace the selected shot with the current view and **Delete** to remove it. A sequence holds up to 12 shots.
-6. **Play** hides the panels and advances the live battle. Playback pauses at the end or when you press Esc. Playing again shows what happens next. The battle cannot rewind. If a subject is lost, replace or remove that shot.
+6. **Play** hides the panels and advances the live battle. Toggle **Rec** before **Play** to capture frame sequences (`frames.ffconcat`, `take.json`, `markers.csv`, `markers.srt`) using the F9 capture settings (`24/30/60` FPS, `Source/1080p/720p`, `JPG/PNG`). Run [Export.ps1](Export.ps1) (or `Director.ps1 export`) with local FFmpeg to render an MP4 with optional music and timed audio cues. Playback pauses at the end or when you press Esc.
 
 ### AI direction
 
@@ -57,7 +57,7 @@ Prototipo de Warfare WorkShop para dirigir una secuencia en una escaramuza local
 3. En **Manual** elige una unidad de tu bando con un clic o recorre las categorías y sus flechas. Elige General, Acción o Detalle. Combina el encuadre con Fijo, Acercar, Órbita o Alejar. Fijo sigue a la unidad suavemente en los giros. Configura **Unidad perdida** en F9 (**Recover**, **Hold** o **Stop**) si se destruye el sujeto durante la toma.
 4. Escoge velocidad y segundos, pulsa **Añadir plano** y repite. La velocidad cambia la simulación. Cuatro segundos a 0,5× muestran unos dos segundos de batalla. La duración de cada plano va de 1 a 15 segundos.
 5. Pulsa un número de la secuencia para recuperar el plano. Usa las flechas de la secuencia para cambiar su posición, **Actualizar** para sustituirlo por el encuadre actual y **Quitar** para eliminarlo. Se admiten 12 planos.
-6. **Reproducir** oculta los paneles y hace avanzar la batalla. Se vuelve a la pausa al acabar o al pulsar Esc. Al volver a reproducir verás lo que suceda a continuación. El tiempo de la partida no se rebobina. Si se pierde un protagonista, sustituye ese plano o quítalo.
+6. **Reproducir** oculta los paneles y hace avanzar la batalla. Activa **Grabar** antes de **Reproducir** para capturar fotogramas y hojas de montaje (`frames.ffconcat`, `take.json`, `markers.csv`, `markers.srt`) con los ajustes F9 (`24/30/60` FPS, `Source/1080p/720p`, `JPG/PNG`). Ejecuta [Export.ps1](Export.ps1) (o `Director.ps1 export`) con FFmpeg local para exportar a MP4 con música y marcas de audio opcionales. Se vuelve a la pausa al acabar o al pulsar Esc.
 
 ### Dirección con IA
 

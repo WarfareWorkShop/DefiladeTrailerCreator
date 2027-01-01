@@ -33,7 +33,7 @@ func publish(file,data):
  return ok
 
 func sync_language(locale):
- return publish("session.json",{"session":session,"version":"0.2.0","language":locale})
+ return publish("session.json",{"session":session,"version":"0.3.0","language":locale})
 
 func open(locale):
  if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))!=OK:return false
@@ -108,18 +108,22 @@ func poll(host):
    host.preview(false)
    host.refresh()
  elif op=="plan":
-  result=d.load_plan(req.get("shots"))
+  result=d.load_plan(req.get("shots"),req.get("audio",null))
   if result=="ok":
    host.stop("loaded")
  elif op=="play":
-  result="ok" if host.play() else "no_valid_sequence"
+  result="ok" if host.play(false) else "no_valid_sequence"
+ elif op=="record":
+  if DisplayServer.get_name()=="headless":result="no_renderer"
+  else:result="ok" if host.play(true) else "no_valid_sequence"
  last_message="op_"+str(op) if result=="ok" else result
  var message=host.words.get(last_message,host.words.unknown_command)
  host.ui.bridge_info.text=message
  var camera_info={}
  if host.rig!=null and is_instance_valid(host.rig.lens):
   camera_info={"fov":host.rig.lens.fov,"distance":host.rig.distance}
+ var is_recording=host.recorder!=null and host.recorder.active
  publish("response.json",{"session":session,"id":id,"result":result,
-  "language":host.locale,"message":message,"brief":brief,"allow_stills":allow_stills,"state":report,"playing":d.playing,"index":d.index+1,
-  "recoveries":d.recoveries,"recovery_mode":d.recovery_mode,"camera":camera_info,
+  "language":host.locale,"message":message,"brief":brief,"allow_stills":allow_stills,"state":report,"playing":d.playing,"recording":is_recording,"index":d.index+1,
+  "recoveries":d.recoveries,"recovery_mode":d.recovery_mode,"camera":camera_info,"has_audio":not d.audio_plan.is_empty(),"last_take":host.last_take,
   "shots":d.plan_info(),"units":d.inventory()})

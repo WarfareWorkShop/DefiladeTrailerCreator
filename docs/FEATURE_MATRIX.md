@@ -19,6 +19,7 @@ Clasificación según auditoría de código y ejecución en Godot 4.4.1 (API sim
 | F-13 | UI bilingüe `Auto`/`EN`/`ES` con paridad de claves | `WORKING_VERIFIED` (sim) | `locales.json`, `panel.gd`, `main.gd` | Verificado en EN/ES en 1280×720, 1920×1080, 2560×1080 y 3840×2160. |
 | F-14 | Detección de oclusión de edificios / geometría 3D | `PLANNED` | `rig.gd` | Actualmente solo comprueba altura de terreno (`ground_y`). |
 | F-15 | Guardado/carga manual de proyectos desde UI | `PLANNED` | `panel.gd`, `director.gd` | No existe en `0.2.0`; solo planes JSON vía agente o memoria de partida. |
-| F-16 | Captura de vídeo, sincronización de audio y exportación MP4/FFmpeg | `PLANNED` | — | Hito `0.3`. FFmpeg 8.1.2 detectado en el sistema. |
+| F-16 | Captura asíncrona de fotogramas y hojas NLE (`ffconcat`, `CSV`, `SRT`, `take.json`) | `WORKING_VERIFIED` (sim) | `recorder.gd`, `main.gd`, `panel.gd`, `bridge.gd` | Verificado en Godot 4.4.1 gráfico con `● Rec` y `write_errors=0`. |
+| F-16b | Plan de audio opcional y exportación MP4 con FFmpeg/`ffprobe` | `WORKING_VERIFIED` (E2E) | `director.gd`, `Export.ps1`, `Director.ps1` | `EXPORT_QA=PASS`: `h264` + `aac`, música + cue retardado, ruta Unicode. |
 | F-17 | Keyframes libres / splines de cámara | `PLANNED` | — | Hito `0.4`. |
 | F-18 | Cortes automáticos por eventos de batalla | `PLANNED` | — | Hito `0.5`. |

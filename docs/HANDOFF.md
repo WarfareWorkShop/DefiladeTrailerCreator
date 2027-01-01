@@ -4,9 +4,9 @@ Documento de continuidad para cualquier agente o desarrollador que retome este p
 
 ## Estado exacto
 
-- **Rama activa**: `main` (tag `v0.2.0`, alineada con `dev/0.2.0-milestone`).
-- **Versión del mod**: `0.2.0`.
-- **Última tarea completada**: Validación pre-release `0.2.0` (fix de yaw en fotograma final, `shot_focus` en recuperación pre-corte, refresco de `recovery_mode` en `play()`, suite ampliada a `114` headless / `119` gráficos) y empaquetado Nexus Mods (`local/release/Defilade_Trailer_Creator_0.2.0.zip`).
+- **Rama activa**: `dev/0.3.0-capture-export` (ramificada desde `main` @ `3976584` / `v0.2.0`).
+- **Versión del mod**: `0.3.0`.
+- **Última tarea completada**: Implementación y verificación E2E del hito `0.3.0` (`recorder.gd`, plan de audio opcional, botón `● Rec` / `● Grabar`, `Export.ps1` con FFmpeg/`ffprobe`, operaciones `record` y `export` en `Director.ps1`, `128` headless / `139` gráficos / `EXPORT_QA=PASS`).
 - **Snapshot de recuperación**: `local/baseline-0.1.0/` (`snapshot/`, `hashes.sha256`, `RECOVERY.txt`, ignorado por Git).
 - **Herramienta QA local**: `local/tools/godot-4.4.1/Godot_v4.4.1-stable_win64.exe` (ignorado por Git).
 
@@ -26,8 +26,8 @@ powershell -ExecutionPolicy Bypass -File .\qa\Test.ps1 -Godot .\local\tools\godo
 
 ## Últimos resultados verificados
 
-- **Headless `0.2.0` (pre-release)**: `QA 114 checks, failures=0, DTC PASS`, `PERF tick_us=27.8`, exit `0` (`12 468 ms`).
-- **Gráfico `0.2.0` (pre-release, OpenGL Compatibility)**: `QA 119 checks, failures=0, DTC PASS`, `PERF tick_us=29.8`, exit `0` (`15 583 ms`).
+- **Headless `0.3.0`**: `QA 128 checks, failures=0, DTC PASS`, `PERF tick_us=26.0`, exit `0` (`9 585 ms`).
+- **Gráfico `0.3.0` + FFmpeg/ffprobe E2E**: `QA 139 checks, failures=0, DTC PASS`, `PERF tick_us=22.3`, `EXPORT_QA=PASS` (`h264` + `aac`, `1280×720`, música + cue, ruta Unicode), exit `0` (`15 576 ms`).
 - **No ejecutado**: Validación en **Defilade 0.1.283 + DefiladeSE 1.3.2** (pendiente de validación en partida real).
 
 ## Limitaciones y elementos a preservar

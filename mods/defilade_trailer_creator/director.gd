@@ -16,6 +16,7 @@ var motion=0
 var speed=1.0
 var recovery_mode="recover"
 var recoveries=0
+var audio_plan={}
 var _base_yaw=0.0
 var rig
 var api
@@ -174,9 +175,65 @@ func plan_info():
 func number(v):
  return (v is float or v is int) and is_finite(v)
 
+func validate_audio(spec):
+ if spec==null:return {"error":"ok","value":{}}
+ if not spec is Dictionary:return {"error":"invalid_audio","value":{}}
+ var allowed=["music","music_volume","music_offset","fade_in","fade_out","cues"]
+ for key in spec:
+  if not key in allowed:return {"error":"unknown_audio_field","value":{}}
+ var out={}
+ if spec.has("music"):
+  var m=spec.get("music")
+  if not m is String or m.length()>512:return {"error":"invalid_audio","value":{}}
+  if not m.strip_edges().is_empty():out["music"]=m.strip_edges()
+ var mvol=spec.get("music_volume",1.0)
+ if not number(mvol) or mvol<0.0 or mvol>2.0:return {"error":"invalid_audio","value":{}}
+ out["music_volume"]=float(mvol)
+ var moff=spec.get("music_offset",0.0)
+ if not number(moff) or moff<0.0:return {"error":"invalid_audio","value":{}}
+ out["music_offset"]=float(moff)
+ var fin=spec.get("fade_in",0.0)
+ if not number(fin) or fin<0.0 or fin>15.0:return {"error":"invalid_audio","value":{}}
+ out["fade_in"]=float(fin)
+ var fout=spec.get("fade_out",0.0)
+ if not number(fout) or fout<0.0 or fout>15.0:return {"error":"invalid_audio","value":{}}
+ out["fade_out"]=float(fout)
+ var cues_out=[]
+ if spec.has("cues"):
+  var cues=spec.get("cues")
+  if not cues is Array or cues.size()>32:return {"error":"invalid_audio","value":{}}
+  for c in cues:
+   if not c is Dictionary:return {"error":"invalid_audio","value":{}}
+   for ck in c:
+    if not ck in ["time","label","file","volume"]:return {"error":"unknown_audio_field","value":{}}
+   var ct=c.get("time")
+   if not number(ct) or ct<0.0:return {"error":"invalid_audio","value":{}}
+   var cvol=c.get("volume",1.0)
+   if not number(cvol) or cvol<0.0 or cvol>2.0:return {"error":"invalid_audio","value":{}}
+   var entry={"time":float(ct),"volume":float(cvol)}
+   if c.has("label"):
+    var lbl=c.get("label")
+    if not lbl is String or lbl.length()>120:return {"error":"invalid_audio","value":{}}
+    entry["label"]=lbl
+   if c.has("file"):
+    var fpath=c.get("file")
+    if not fpath is String or fpath.length()>512:return {"error":"invalid_audio","value":{}}
+    if not fpath.strip_edges().is_empty():entry["file"]=fpath.strip_edges()
+   cues_out.append(entry)
+ out["cues"]=cues_out
+ return {"error":"ok","value":out}
+
+func load_audio(spec):
+ var check=validate_audio(spec)
+ if check.error!="ok":return check.error
+ audio_plan=check.value
+ return "ok"
+
 # Validate the complete take before touching the timeline or moving the camera.
-func load_plan(data):
+func load_plan(data, audio_spec = null):
  if not data is Array or data.size()<1 or data.size()>LIMIT:return "expected_1_to_12_shots"
+ var audio_check=validate_audio(audio_spec)
+ if audio_check.error!="ok":return audio_check.error
  var pending=[]
  var lists={}
  var origin=rig.focus
@@ -219,5 +276,8 @@ func load_plan(data):
    "orbit_dir":int(orbit_dir),"easing":easing_name,
    "seconds":int(length),"speed":float(rate),"motion":m})
  shots=pending
+ audio_plan=audio_check.value
+ playing=false
+ recoveries=0
  cue(0)
  return "ok"

@@ -1,8 +1,8 @@
-# Defilade Trailer Creator · QA · 0.2.0
+# Defilade Trailer Creator · QA · 0.3.0
 
 ## English
 
-Version `0.2.0` passed **119 graphical checks** and **114 headless checks** in Godot `4.4.1` (Windows PowerShell `5.1`, simulated API and units) with zero failures and zero stderr errors. Earlier `0.1.0` passed 65 graphical and 60 headless checks in Godot `4.7.1` (Defilade build). Detailed logs and micro-benchmarks are recorded in [QA_RESULTS.md](QA_RESULTS.md) and [PERFORMANCE_BASELINE.md](PERFORMANCE_BASELINE.md).
+Version `0.3.0` passed **139 graphical checks**, **128 headless checks** and real **FFmpeg + `ffprobe`** MP4 export verification (`EXPORT_QA=PASS`) in Godot `4.4.1` (Windows PowerShell `5.1`, simulated API and units) with zero failures and zero stderr errors. Earlier `0.2.0` passed 119 graphical and 114 headless checks. Detailed logs and micro-benchmarks are recorded in [QA_RESULTS.md](QA_RESULTS.md) and [PERFORMANCE_BASELINE.md](PERFORMANCE_BASELINE.md).
 
 The `0.2.0` suite adds checks for framing preservation on unit cycle, framerate-independent smooth turn tracking (30 vs 60 FPS), hillside/ridge sightline clearance (`sightline_lift` and `best_slope_yaw`), extended JSON plans (`pull`, `fov_end`, `orbit_dir`, `easing`), lost-subject recovery (`Recover`, `Hold`, `Stop`), 15 enter/leave leak cycles, 1-shot PowerShell 5.1 serialization, Unicode file paths with spaces, and a 300-tick `_process` benchmark.
 
@@ -12,7 +12,7 @@ Run the commands below from the project root using **Windows PowerShell 5.1+** o
 
 ## Español
 
-La versión `0.2.0` superó **119 comprobaciones gráficas** y **114 sin pantalla** en Godot `4.4.1` (Windows PowerShell `5.1`, API y unidades simuladas) con cero fallos y cero errores en stderr. La versión anterior `0.1.0` superó 65 gráficas y 60 sin pantalla en Godot `4.7.1` (compilación de Defilade). Los registros detallados y métricas figuran en [QA_RESULTS.md](QA_RESULTS.md) y [PERFORMANCE_BASELINE.md](PERFORMANCE_BASELINE.md).
+La versión `0.3.0` superó **139 comprobaciones gráficas**, **128 sin pantalla** y la exportación E2E real con **FFmpeg + `ffprobe`** (`EXPORT_QA=PASS`) en Godot `4.4.1` (Windows PowerShell `5.1`, API y unidades simuladas) con cero fallos y cero errores en stderr. La versión anterior `0.2.0` superó 119 gráficas y 114 sin pantalla. Los registros detallados y métricas figuran en [QA_RESULTS.md](QA_RESULTS.md) y [PERFORMANCE_BASELINE.md](PERFORMANCE_BASELINE.md).
 
 La suite `0.2.0` añade pruebas de preservación de encuadre al ciclar unidades, seguimiento suave en giros independiente de FPS (30 frente a 60 FPS), despeje de crestas y pendientes (`sightline_lift` y `best_slope_yaw`), planes JSON extendidos (`pull`, `fov_end`, `orbit_dir`, `easing`), recuperación de unidad perdida (`Recover`, `Hold`, `Stop`), 15 ciclos sin fugas, serialización de 1 plano en PowerShell 5.1, rutas Unicode con espacios y benchmark de 300 ticks.
 

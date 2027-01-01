@@ -7,8 +7,14 @@ var rig
 var director
 var ui
 var link
+var recorder
 const OPTIONS=["Auto","English","Español"]
 const RECOVERY_OPTIONS=["Recover","Hold","Stop"]
+const FPS_OPTIONS=["24","30","60"]
+const HEIGHT_OPTIONS=["Source","1080p","720p"]
+const FORMAT_OPTIONS=["JPG","PNG"]
+var record_armed=false
+var last_take={}
 var locales
 var words
 var preference="Auto"
@@ -30,6 +36,9 @@ func _mod_init(a):
  set_process(false)
  api.register_setting("language",{"type":"choice","label":"Language / Idioma","options":["Auto","Español","English"],"default":"Auto"})
  api.register_setting("recover_lost",{"type":"choice","label":"Lost unit / Unidad perdida","options":RECOVERY_OPTIONS,"default":"Recover"})
+ api.register_setting("capture_fps",{"type":"choice","label":"Capture FPS / FPS captura","options":FPS_OPTIONS,"default":"30"})
+ api.register_setting("capture_height",{"type":"choice","label":"Capture size / Tamaño captura","options":HEIGHT_OPTIONS,"default":"1080p"})
+ api.register_setting("capture_format",{"type":"choice","label":"Capture format / Formato captura","options":FORMAT_OPTIONS,"default":"JPG"})
  locales=api.load_json("locales.json",{})
  if not locales is Dictionary or not locales.get("en") is Dictionary or not locales.get("es") is Dictionary:
   set_process_input(false)
@@ -38,7 +47,7 @@ func _mod_init(a):
  language()
  api.on("match_ended",ended)
  api.on("match_started",hint)
- for part in ["rig","director","panel","bridge"]:
+ for part in ["rig","director","panel","bridge","recorder"]:
   modules[part]=api.load_script(part+".gd")
   if modules[part]==null:
    set_process_input(false)
@@ -126,6 +135,8 @@ func enter():
  director=modules.director.new()
  director.setup(rig,api)
  director.recovery_mode=recovery_mode()
+ recorder=modules.recorder.new()
+ record_armed=false
  if game.get_instance_id()!=last_game_id:retained=[]
  last_game_id=game.get_instance_id()
  director.shots=retained
@@ -145,7 +156,9 @@ func leave():
  active=false
  set_process(false)
  if director!=null:retained=director.shots
+ if recorder!=null and recorder.active:last_take=recorder.finish("aborted",director)
  if link!=null:link.close()
+ record_armed=false
  dragging=false
  if is_instance_valid(ui):
   ui.hide()
@@ -161,6 +174,7 @@ func leave():
  director=null
  rig=null
  link=null
+ recorder=null
  ui=null
 
 func preview(on):
@@ -176,14 +190,26 @@ func refresh(message=""):
  if note=="":
   note=words.paused if get_tree().paused else words.live
   note+=words.escape
- ui.update_view(director,ai,get_tree().paused,note)
+ ui.update_view(director,ai,get_tree().paused,note,record_armed)
 
-func play():
+func play(record_now: bool = false):
  director.recovery_mode=recovery_mode()
+ var will_record=(record_now or record_armed) and recorder!=null
+ if will_record:
+  recorder.configure(
+   str(api.get_setting("capture_fps","30")),
+   str(api.get_setting("capture_height","1080p")),
+   str(api.get_setting("capture_format","JPG"))
+  )
+  var rec_res=recorder.start(director)
+  if not rec_res.ok:
+   refresh(words.get(rec_res.error,words.record_failed))
+   return false
  if not director.begin():
+  if recorder!=null and recorder.active:last_take=recorder.finish("aborted",director)
   refresh(words.missing)
   return false
- link.report="playing"
+ link.report="recording" if (recorder!=null and recorder.active) else "playing"
  preview(true)
  Engine.time_scale=director.speed
  get_tree().paused=false
@@ -194,11 +220,18 @@ func stop(reason):
  director.playing=false
  get_tree().paused=true
  preview(false)
+ var saved_take={}
+ if recorder!=null and recorder.active:
+  saved_take=recorder.finish(reason,director)
+  last_take=saved_take
+  record_armed=false
  link.report=reason
  if reason=="lost":
   rig.detach()
   refresh(words.lost_review)
  elif reason=="loaded":refresh(words.loaded)
+ elif not saved_take.is_empty() and int(saved_take.get("frames",0))>0:
+  refresh(words.take_saved%int(saved_take.frames))
  elif reason=="done":
   refresh(words.done_recovered%director.recoveries if director.recoveries>0 else words.done)
  else:refresh()
@@ -259,7 +292,9 @@ func action(id):
    ui.brief.release_focus()
    refresh(words.saved)
    return
-  "play":play();return
+  "rec":
+   record_armed=ui.buttons.rec.button_pressed
+  "play":play(record_armed);return
   "prev":cycle(rig.group,-1);return
   "next":cycle(rig.group,1);return
   "reset":rig.reset(original)
@@ -347,7 +382,9 @@ func _process(_delta):
  if director.playing:
   var result=director.tick(dt)
   if result!="playing":stop(result)
-  else:Engine.time_scale=director.speed
+  else:
+   Engine.time_scale=director.speed
+   if recorder!=null and recorder.active:recorder.step(dt,self,director)
   return
  var movement=Vector3.ZERO if ai else Vector3(axis(KEY_D,KEY_A),axis(KEY_E,KEY_Q),axis(KEY_S,KEY_W))
  var changed=rig.group!=0 or rig.framing>=0

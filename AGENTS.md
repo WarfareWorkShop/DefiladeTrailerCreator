@@ -1,4 +1,4 @@
-# Defilade Trailer Creator · Director agent · 0.2.0
+# Defilade Trailer Creator · Director agent · 0.3.0
 
 Follow this guide when the player asks you to design, edit or direct shots. For code changes, work on the project and its QA suite. Do not start a match or publish content as part of a code change.
 
@@ -27,7 +27,7 @@ The local mailbox is under `%APPDATA%\Godot\app_userdata\Defilade\defilade_trail
 4. Send one command at a time. Load the plan and verify the result, shot order and total duration. If the tool reports `unit_unavailable`, refresh the inventory and adjust the plan. If communication fails, check `status` before retrying.
 5. When `allow_stills` is true, use `preview` with a one-based shot number. Open the latest `preview.jpg` in the mailbox with a local viewer. Check framing, ground clearance and obstructions. Revise the plan and repeat the check as needed. Only one still is kept. If permission is off, proceed without stills and make no visual claims.
 6. If asked to direct or play, run `play`. **Playback advances the live battle.** The editor pauses at the end. For a draft request, leave the plan ready. While playing, check `status` every one or two seconds until `done`, `lost` or `stopped`. Respect player interruptions. If the player returns to Manual, end the session. Use `stop` if asked or if playback began by mistake.
-7. Report the duration, shot order, subject availability and what actually ran. Version 0.2.0 controls the in-game camera. Do not claim that a video was recorded or exported. Do not upload assets or publish material.
+7. Report the duration, shot order, subject availability and what actually ran. Use `record` only when asked to capture frames. Use `export` (or `Export.ps1`) to encode a recorded take locally with FFmpeg. Never claim a video was exported unless `export` succeeded and returned verified output metadata. Do not upload assets or publish material.
 
 ## Commands
 
@@ -38,9 +38,15 @@ Use the relevant lines individually. The optional `-Language en` or `-Language e
 & $tool plan .\my-sequence.json
 & $tool preview 1
 & $tool play
+& $tool record
 & $tool status
 & $tool stop
+& $tool export
 ```
+
+## Optional audio section in plans
+
+A plan JSON may include an optional top-level `audio` object alongside `shots` (`music`, `music_volume` `0..2`, `music_offset` `>= 0`, `fade_in` `0..15`, `fade_out` `0..15`, and up to 32 `cues` with `time`, optional `label`, optional `file` and `volume`). Omitting `audio` preserves `0.1.0`/`0.2.0` behavior.
 
 ## Plan format
 
