@@ -1,30 +1,30 @@
 # Defilade Trailer Creator — Cinematic Guidelines
 
-Guía operativa para secuencias de tráiler en **Defilade** (aplicable a Spanish Army y cualquier otra facción).
+Practical guide for directing **Defilade** trailer sequences (applicable to Spanish Army and any other faction).
 
-## Gramática de planos en 0.2.0
+## Shot grammar (`0.2.0`)
 
-- **Escala**: alterna entre `wide` (contexto/escala), `action` (dinámica táctica) y `close` (identidad/detalle).
-- **Movimientos**:
-  - `hold`: seguimiento estable; en `0.2.0` acompaña suavemente los giros del vehículo/aeronave.
-  - `push`: acercamiento progresivo (`-29%` de distancia) para construir tensión.
-  - `orbit`: arco controlado (`±0.72 rad` con `orbit_dir: 1 | -1`) para mostrar silueta y entorno.
-  - `pull`: alejamiento (`+35%` de distancia) ideal para revelar escala o cerrar una secuencia.
-- **Óptica y curvas**: combina `fov` y `fov_end` (`20°–85°`) con `easing` (`smooth`, `linear`, `ease_in`, `ease_out`). Evita cambios extremos de FOV en menos de 2 s.
-- **Velocidad de simulación**: usa `1×` para planos de establecimiento, `0.5×` para acción legible y `0.25×` para impactos o detalles breves.
+- **Scale**: alternate between `wide` (context/scale), `action` (tactical dynamics), and `close` (identity/detail).
+- **Motions**:
+  - `hold`: steady tracking; in `0.2.0` follows turning vehicles/aircraft smoothly.
+  - `push`: progressive push-in (`-29%` distance) to build tension.
+  - `orbit`: controlled arc (`±0.72 rad` with `orbit_dir: 1 | -1`) to reveal silhouette and surroundings.
+  - `pull`: pull-out (`+35%` distance) suited for scale reveals and closing shots.
+- **Optics & easing**: combine `fov` and `fov_end` (`20°–85°`) with `easing` (`smooth`, `linear`, `ease_in`, `ease_out`). Avoid extreme FOV shifts under 2 s.
+- **Simulation speed**: use `1×` for establishing shots, `0.5×` for readable combat action, and `0.25×` for brief impacts or details.
 
-## Referencia de secuencia de 8 escenas (prueba creativa)
+## Reference 8-scene sequence (creative test template)
 
-1. **Establishing** (`free`, `wide`, `pull` o `push`, `1×`, 4–5 s).
+1. **Establishing** (`free`, `wide`, `pull` or `push`, `1×`, 4–5 s).
 2. **Deployment** (`infantry`, `close`/`action`, `push`, `1×`, 3–4 s).
 3. **Armoured Advance** (`vehicle`, `action`, `hold`/`orbit`, `0.5×`, 4–5 s).
 4. **Air Power** (`air`, `wide` → `action`, `push`/`orbit`, `0.5×`, 4–5 s).
 5. **Fire Support** (`vehicle`, `wide`, `hold`, `0.5×` → `0.25×`, 3–4 s).
-6. **Contact** (alternancia `wide` / `close`, cortes de 2–3 s respetando eje de 180°).
-7. **Climax** (acción combinada `action`, `orbit` / `push`, `0.25×`–`0.5×`).
-8. **Finale** (`vehicle` o `free`, `wide`, `pull` con `ease_out`, `1×`, 4–5 s).
+6. **Contact** (alternate `wide` / `close`, 2–3 s cuts respecting the 180° rule).
+7. **Climax** (combined arms `action`, `orbit` / `push`, `0.25×`–`0.5×`).
+8. **Finale** (`vehicle` or `free`, `wide`, `pull` with `ease_out`, `1×`, 4–5 s).
 
-## Buenas prácticas
+## Best practices
 
-- No depender de un único vehículo frágil sin tener `recover_lost = Recover` si se busca continuidad de toma.
-- En terreno escarpado, revisar con `preview` (cuando el jugador lo autorice) que ningún edificio corte la línea de visión.
+- Keep `recover_lost = Recover` when continuity matters on fragile lead units.
+- On steep terrain or urban maps, use opt-in `preview` stills to confirm buildings do not block the sightline.

@@ -1,28 +1,28 @@
 # Defilade Trailer Creator — Performance Baseline
 
-Mediciones tomadas con **Godot 4.4.1** (API y unidades simuladas, renderizador OpenGL Compatibility). No representan FPS de una batalla completa de Defilade.
+Measurements captured in **Godot `4.4.1`** (simulated API and units, OpenGL Compatibility renderer). These figures do not represent full-battle FPS in Defilade.
 
-## Tiempos de suite QA
+## QA suite timings
 
-| Versión | Modo | Tiempo total | Checks |
+| Version | Mode | Total time | Checks |
 | --- | --- | ---: | ---: |
 | `0.1.0` | Headless | `8 131 ms` | 60 |
 | `0.2.0` | Headless | `8 564 ms` | 93 |
-| `0.1.0` | Gráfico | `14 054 ms` | 65 |
-| `0.2.0` | Gráfico | `14 375 ms` | 98 |
+| `0.1.0` | Graphical | `14 054 ms` | 65 |
+| `0.2.0` | Graphical | `14 375 ms` | 98 |
 
-## Micro-benchmark de `_process` durante reproducción (`0.2.0`, 300 frames simulados)
+## `_process` micro-benchmark during playback (`0.2.0`, 300 simulated frames)
 
-| Modo | Coste medio por tick (`PERF tick_us`) | Equivalente en presupuesto 60 FPS (16 667 µs) |
+| Mode | Average tick cost (`PERF tick_us`) | Share of 60 FPS budget (16 667 µs) |
 | --- | ---: | ---: |
 | Headless | `27.7 µs` | `0.17 %` |
-| Gráfico | `39.8 µs` | `0.24 %` |
+| Graphical | `39.8 µs` | `0.24 %` |
 
-## Estabilidad / Fugas
+## Stability / leak checks
 
-- **15 ciclos `enter()` → seleccionar unidad → añadir plano → `leave()`**: `0` nodos `TrailerCreatorLens` huérfanos y `0` nodos `CanvasLayer` huérfanos tras drenar `queue_free()`.
+- **15 cycles of `enter()` → select unit → add shot → `leave()`**: `0` orphaned `TrailerCreatorLens` nodes and `0` orphaned `CanvasLayer` nodes after draining `queue_free()`.
 
-## Cuellos de botella potenciales a vigilar en partida real
+## Potential live-match hotspots to monitor
 
-- `sightline_lift` ejecuta 4 llamadas a `arena.ground_y()` por frame durante el seguimiento (y hasta 8×4 al iniciar un plano en pendiente). En Defilade real debe medirse su coste si `ground_y()` realiza consultas complejas.
-- `bridge.poll()` hace I/O de disco cada 200 ms solo cuando el modo Agente IA está activo.
+- `sightline_lift` invokes `arena.ground_y()` 4 times per tracking frame (and up to 8×4 on steep shot cuts). Measure in live Defilade if `ground_y()` performs heavy queries.
+- `bridge.poll()` polls disk every `200 ms` only while AI agent mode is enabled.

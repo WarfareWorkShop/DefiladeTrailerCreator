@@ -1,20 +1,19 @@
 # Defilade Trailer Creator — Development Roadmap
 
-## Reconciliación con el roadmap original
+## Completed milestones
 
-- **0.1.0 (Completado — upstream `6f041769`)**: Prototipo funcional bilingüe con editor manual, secuencia de 1–12 planos, modo Agente IA con buzón local, fotos de prueba opt-in y suite QA inicial.
-- **0.2.0 (Completado en simulación Godot 4.4.1 — pendiente validación en batalla real)**:
-  - **P0**: Compatibilidad PowerShell 5.1 en `qa/Test.ps1` y `Director.ps1`, guardas null en `main.gd`/`bridge.gd`/`director.gd`, fix `float(rate) in RATES`.
-  - **P1**: Seguimiento suave en giros independiente del framerate, encuadre consciente de pendientes/crestas, recuperación de sujeto perdido (`Recover`/`Hold`/`Stop`), preservación de encuadre al ciclar unidades, `pull` + `fov_end` + `orbit_dir` + `easing`, limpieza de `request.json` huérfano, suite ampliada a 93/98 checks y documentación de continuidad.
+- **0.1.0 (`6f04176`)**: Bilingual alpha prototype with manual editor, 1–12 shot sequence, AI agent local mailbox, opt-in test stills, and initial QA suite.
+- **0.2.0 (`v0.2.0`)**: Smooth turn tracking, slope/ridge framing, lost-subject recovery (`Recover`/`Hold`/`Stop`), `pull` + `fov_end` + `orbit_dir` + `easing`, Windows PowerShell 5.1+ compatibility, lifecycle/mailbox hardening, privacy/integrity CI, and English docs.
+- **0.3.0 (`dev/0.3.0-capture-export`, pending merge & live battle test)**: Async frame capture (`recorder.gd`), NLE cue sheets (`ffconcat`/`CSV`/`SRT`/`take.json`), optional `audio` plan, `● Rec` toggle, `record` & `export` commands, and FFmpeg/`ffprobe` MP4 exporter (`Export.ps1`).
 
-## Próximos hitos
+## Upcoming milestones
 
-| Prioridad | Hito | Tarea | Criterio de aceptación | Estado |
+| Priority | Milestone | Task | Acceptance criteria | Status |
 | --- | --- | --- | --- | --- |
-| P0 | 0.2.x | Validación en partida real Defilade 0.1.283 + DefiladeSE 1.3.2 | Completar checklist de [TEST_PLAN.md](TEST_PLAN.md) sin OOM, errores ni pérdida de estado al salir. | `PENDING_ENV` |
-| P1 | 0.2.x | Guardado/carga manual de JSON desde panel | Importar/exportar planes sin depender de `Director.ps1`. | `PLANNED` |
-| P1 | 0.2.x | Raycast de oclusión contra edificios/props (opcional seguro) | Evitar clipping con estructuras en Defilade real sin coste alto por frame. | `PLANNED` |
-| P2 | 0.3 | Pipeline de captura y exportación FFmpeg local | `recorder.gd` + `Export.ps1` + verificación `ffprobe` E2E completados en simulación. | `VERIFIED_SIM` |
-| P2 | 0.3 | Marcadores y sincronización de audio | Bloque `audio` opcional, `markers.csv`, `markers.srt` y mezcla `adelay`/`afade`/`amix`. | `VERIFIED_SIM` |
-| P3 | 0.4 | Keyframes y splines (Catmull-Rom / Bézier) | Trayectorias continuas con control de velocidad y FOV por keyframe. | `PLANNED` |
-| P3 | 0.5 | Director por eventos de batalla | Reaccionar a fuego, destrucción, llegadas y sobrevuelos con histéresis de corte. | `PLANNED` |
+| P0 | 0.3.x | Live Defilade `0.1.283` + DefiladeSE `1.3.2` validation | Complete [TEST_PLAN.md](TEST_PLAN.md) with no OOM, errors, or state leaks on exit. | `PENDING_ENV` |
+| P1 | 0.3.x | Manual JSON save/load from panel | Import/export sequences without requiring `Director.ps1`. | `PLANNED` |
+| P1 | 0.3.x | Building/prop occlusion raycast (safe opt-in) | Prevent clipping against structures with negligible frame cost. | `PLANNED` |
+| P2 | 0.3 | Local capture & FFmpeg MP4 export pipeline | `recorder.gd` + `Export.ps1` + `ffprobe` E2E verified in simulation. | `VERIFIED_SIM` |
+| P2 | 0.3 | Audio markers and sync | Optional `audio` block, `markers.csv`, `markers.srt`, and `adelay`/`afade`/`amix`. | `VERIFIED_SIM` |
+| P3 | 0.4 | Keyframes and splines (Catmull-Rom / Bézier) | Continuous camera paths with per-keyframe speed and FOV. | `PLANNED` |
+| P3 | 0.5 | Battle-event director | Cut/react to firing, destruction, arrivals, and flyovers with hysteresis. | `PLANNED` |

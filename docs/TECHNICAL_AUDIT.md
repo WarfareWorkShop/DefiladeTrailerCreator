@@ -1,33 +1,34 @@
 # Defilade Trailer Creator — Technical Audit
 
-## Resumen del entorno de QA
+## QA environment summary
 
-- **Runner automatizado**: Godot `4.4.1-stable` (extraído localmente en `local/tools/`, ignorado por Git) con API y unidades simuladas.
-- **Compatibilidad de shell**: Windows PowerShell `5.1+` y PowerShell `7.4+`.
-- **Herramientas opcionales**: FFmpeg disponible como candidato para el futuro hito `0.3`.
-- **Defilade + DefiladeSE**: validación en escaramuza real pendiente.
+- **Automated runner**: Godot `4.4.1-stable` (isolated under `local/tools/`, gitignored) with simulated API and units.
+- **Shell compatibility**: Windows PowerShell `5.1+` and PowerShell `7.4+`.
+- **Optional tooling**: FFmpeg supported as a candidate external tool for milestone `0.3`.
+- **Defilade + DefiladeSE**: live skirmish validation pending.
 
-## Hallazgos técnicos (0.1.0) y resolución (0.2.0)
+## Technical findings (`0.1.0`) and resolutions (`0.2.0`)
 
-1. **`qa/Test.ps1` incompatible con PowerShell 5.1 (`P0`, resuelto)**:
-   - `Start-Process -Environment` solo existe en PS 7+.
-   - `$run.ExitCode` devuelve `$null` en PS 5.1 tras `WaitForExit(timeout)` si no se accede a `$run.Handle`, provocando falsos fallos (`QA failed`) incluso con `DTC PASS`.
-2. **`Director.ps1` riesgo con `request.json` huérfano y arrays de 1 plano (`P1`, resuelto)**:
-   - Se reforzó `[object[]]$shotsArray = @($data.shots)` manteniendo el rechazo `-isnot [array]` para JSON inválido.
-   - Si existe un `request.json` con antigüedad `> 10 s`, se limpia antes de mover el nuevo.
-3. **`main.gd` guardas de ciclo de vida (`P0`, resuelto)**:
-   - `leave()` ahora protege accesos a `get_viewport()`, `get_tree()`, `rig`, `director`, `link`.
-   - `blocked()` valida `is_instance_valid(se)` antes de llamar `.get("_mod_menu")`.
-   - `change_language()` preserva `clean` y reaplica `recovery_mode`.
-4. **`director.gd` pertenencia de tipos numéricos (`P0`, resuelto en QA 0.2.0)**:
-   - `not float(rate) in RATES` evita que un entero `1` en GDScript sea rechazado contra `[0.25, 0.5, 1.0]`.
-   - Guarda `if index < 0 or index >= shots.size(): return` al inicio de `animate()`.
-5. **`bridge.gd` atomicidad en Windows (`P1`, resuelto)**:
-   - Reintento de `rename_absolute` hasta 3 veces con respaldo a escritura directa y limpieza de `.tmp`.
-   - Guarda `is_instance_valid(host.ui)` tras `await RenderingServer.frame_post_draw`.
-6. **Seguridad y privacidad**:
-   - Sin llamadas de red, sin claves API, sin ejecución de código embebido desde `brief` o nombres de unidad.
-   - `preview.jpg` desactivado por defecto y borrado al desconectar.
-7. **Limitaciones conocidas**:
-   - Solo comprueba altura del terreno (`arena.ground_y`); no realiza raycast contra edificios/muros.
-   - Sin rebobinado de batalla ni guardado manual desde UI.
+1. **`qa/Test.ps1` PowerShell 5.1 incompatibility (`P0`, resolved)**:
+   - `Start-Process -Environment` is PowerShell 7+ only.
+   - `$run.ExitCode` returns `$null` in PowerShell 5.1 after `WaitForExit(timeout)` unless `$run.Handle` is cached, producing false failures even on `DTC PASS`.
+2. **`Director.ps1` stale `request.json` and 1-shot arrays (`P1`, resolved)**:
+   - Enforced `[object[]]$shotsArray = @($data.shots)` while retaining `-isnot [array]` rejection for invalid JSON.
+   - Abandoned `request.json` files older than `10 s` are removed before moving a new request.
+3. **`main.gd` lifecycle guards (`P0`, resolved)**:
+   - `leave()` guards `get_viewport()`, `get_tree()`, `rig`, `director`, and `link`.
+   - `blocked()` checks `is_instance_valid(se)` before calling `.get("_mod_menu")`.
+   - `change_language()` preserves clean view and reapplies `recovery_mode`, and `play()` refreshes `recovery_mode`.
+4. **`director.gd` numeric types and shot state (`P0`, resolved)**:
+   - `not float(rate) in RATES` prevents integer `1` from failing membership against `[0.25, 0.5, 1.0]`.
+   - Added bounds guard in `animate()`, preserved tracked yaw at `dt == 0`, returned `"playing"` cleanly on cuts, and stored actual unit battlefield position as recovery origin.
+5. **`bridge.gd` Windows atomicity (`P1`, resolved)**:
+   - Retries `rename_absolute` up to 3 times with direct-write fallback and `.tmp` cleanup.
+   - Guards `is_instance_valid(host.ui)` after `await RenderingServer.frame_post_draw`.
+6. **Security & privacy**:
+   - No network calls, API keys, or code execution from `brief` or unit labels.
+   - `preview.jpg` is opt-in (off by default) and deleted on disconnect.
+   - Automated privacy/integrity CI runs on every push and PR (`.github/workflows/ci.yml` + `qa/check_repo.py`).
+7. **Known limitations**:
+   - Checks terrain height (`arena.ground_y`) and ridge sightlines only; no building/wall raycasts yet.
+   - No battle rewind or in-UI manual project save/load yet.

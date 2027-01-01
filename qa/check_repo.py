@@ -127,6 +127,11 @@ def check_mod_integrity() -> list[str]:
     if root_agents.read_bytes() != mod_agents.read_bytes():
         errors.append("AGENTS.md and mods/defilade_trailer_creator/AGENTS.md differ")
 
+    root_credits = ROOT / "docs" / "CREDITS.txt"
+    mod_credits = mod_dir / "CREDITS.txt"
+    if root_credits.read_bytes() != mod_credits.read_bytes():
+        errors.append("docs/CREDITS.txt and mods/defilade_trailer_creator/CREDITS.txt differ")
+
     mod_meta = json_docs.get("mod.json")
     if isinstance(mod_meta, dict):
         version = str(mod_meta.get("version", ""))
