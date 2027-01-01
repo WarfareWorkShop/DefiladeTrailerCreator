@@ -1,33 +1,34 @@
 # Defilade Trailer Creator — Project State
 
-- **Versión actual**: `0.2.0` (en rama local `dev/0.2.0-milestone`, partiendo de `0.1.0 alpha` @ `6f0417696fc24dc8da72480ccae0a26652dd35f7`).
-- **Repositorio**: `https://github.com/WarfareWorkShop/DefiladeTrailerCreator`
-- **Autor original**: Warfare WorkShop (con agradecimientos a P3LAY por DefiladeSE).
-- **Licencia**: MIT.
-- **Idiomas**: Español (`es`) e inglés (`en`) con paridad de claves verificada y selección `Auto` / `EN` / `ES`.
-- **Alcance**: Herramienta general de dirección cinematográfica para partidas locales en un solo proceso de **Defilade** (requiere DefiladeSE; **Spanish Army es opcional**).
+- **Current version**: `0.2.0` (on `main`, tagged `v0.2.0`, based on `0.1.0 alpha` @ `6f04176`).
+- **Repository**: `https://github.com/WarfareWorkShop/DefiladeTrailerCreator`
+- **Author**: Warfare WorkShop (special thanks to P3LAY for DefiladeSE).
+- **License**: MIT.
+- **Mod UI languages**: English (`en`) and Spanish (`es`) with verified key parity and `Auto` / `EN` / `ES` selection.
+- **Repository documentation language**: English only.
+- **Scope**: General-purpose cinematic direction toolkit for single-process local **Defilade** skirmishes (requires DefiladeSE; **Spanish Army is optional**).
 
-## Estado verificable
+## Verified status
 
-- **Implementado y verificado en Godot 4.4.1 (API y unidades simuladas)**:
-  - Seguimiento suave en giros independiente del framerate (`rig.gd`).
-  - Detección de crestas y selección de azimut libre en pendientes (`sightline_lift`, `best_slope_yaw`).
-  - Recuperación automática de sujeto perdido en reproducción (`Recover` / `Hold` / `Stop`, configurable vía F9 `recover_lost`) con transición suave y respaldo a plano fijo si no quedan aliados.
-  - Preservación de encuadre al ciclar unidades (`Wide` deja de resetearse a `Action`).
-  - Movimiento `pull` (`Pull out` / `Alejar`), `fov_end`, `orbit_dir` (`1` / `-1`) y `easing` (`smooth`, `linear`, `ease_in`, `ease_out`).
-  - Endurecimiento de `main.gd` (`leave()`, `blocked()`), `bridge.gd` (reintentos/respaldo en escritura atómica y metadatos de cámara/recuperación), `Director.ps1` (array de 1 plano en PS 5.1, limpieza de `request.json` huérfano) y `qa/Test.ps1` (compatible con Windows PowerShell 5.1 y PowerShell 7.4+).
-  - Suite ampliada: **93 checks headless** y **98 checks gráficos** (`failures=0`, 0 errores en stderr).
-- **Pendiente de validación en partida real**:
-  - Validación en **Defilade 0.1.283 + DefiladeSE 1.3.2** (pendiente de validación en escaramuza real). Ver [QA_RESULTS.md](QA_RESULTS.md) y [HANDOFF.md](HANDOFF.md).
+- **Implemented and verified in Godot `4.4.1` (simulated API and units)**:
+  - Framerate-independent smooth turn tracking (`rig.gd`).
+  - Ridge sightline clearance and slope-aware azimuth selection (`sightline_lift`, `best_slope_yaw`).
+  - Configurable lost-subject recovery (`Recover` / `Hold` / `Stop` via F9 `recover_lost`) with smooth glide and hold fallback when no allies remain.
+  - Framing preservation (`Wide`) when cycling units.
+  - `pull` motion (`Pull out` / `Alejar`), `fov_end`, `orbit_dir` (`1` / `-1`), and `easing` (`smooth`, `linear`, `ease_in`, `ease_out`).
+  - Lifecycle hardening (`main.gd`), atomic mailbox retry/fallback (`bridge.gd`), Windows PowerShell 5.1+ compatibility (`Director.ps1`, `qa/Test.ps1`), and privacy/integrity CI (`.github/workflows/ci.yml` + `qa/check_repo.py`).
+  - Expanded QA suite: **114 headless checks** and **119 graphical checks** (`failures=0`, 0 stderr errors).
+- **Pending live validation**:
+  - Live skirmish testing in **Defilade 0.1.283 + DefiladeSE 1.3.2**. See [QA_RESULTS.md](QA_RESULTS.md) and [HANDOFF.md](HANDOFF.md).
 
-## Cómo ejecutar pruebas (Windows PowerShell 5.1+)
+## Running tests (Windows PowerShell 5.1+)
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\qa\Test.ps1 -Godot .\local\tools\godot-4.4.1\Godot_v4.4.1-stable_win64.exe
-powershell -ExecutionPolicy Bypass -File .\qa\Test.ps1 -Godot .\local\tools\godot-4.4.1\Godot_v4.4.1-stable_win64.exe -Background .\docs\manual.jpg -NoCopyDocs
+powershell -ExecutionPolicy Bypass -File .\qa\Test.ps1 -Godot 'C:\Tools\Godot.exe'
+powershell -ExecutionPolicy Bypass -File .\qa\Test.ps1 -Godot 'C:\Tools\Godot.exe' -Background .\docs\manual.jpg -NoCopyDocs
 ```
 
-## Próximo objetivo
+## Next objective
 
-1. Validar `0.2.0` en una escaramuza local real (Defilade + DefiladeSE, con y sin Spanish Army) usando [TEST_PLAN.md](TEST_PLAN.md).
-2. Avanzar al hito **0.3** (exploración de captura/exportación FFmpeg local y sincronización de audio).
+1. Validate `0.2.0` in a live local skirmish (Defilade + DefiladeSE, with and without Spanish Army) using [TEST_PLAN.md](TEST_PLAN.md).
+2. Progress milestone **0.3** (frame capture, audio cue sync, and local FFmpeg MP4 export).

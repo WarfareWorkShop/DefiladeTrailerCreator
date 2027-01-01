@@ -6,7 +6,7 @@
 
 Direct a cinematic sequence in a local **Defilade** battle. Follow a squad, orbit a tank or fly the camera over a convoy. Build the sequence by hand, ask an external AI agent to plan it, or switch between both workflows.
 
-**0.2.0 dev** · English and Spanish · [Player guide / Guía del jugador](mods/defilade_trailer_creator/README.md) · [Changelog](CHANGELOG.md) · [Handoff](docs/HANDOFF.md) · [Report an issue](https://github.com/WarfareWorkShop/DefiladeTrailerCreator/issues)
+**0.2.0 dev** · English and Spanish · [Player guide](mods/defilade_trailer_creator/README.md) · [Changelog](CHANGELOG.md) · [Handoff](docs/HANDOFF.md) · [Report an issue](https://github.com/WarfareWorkShop/DefiladeTrailerCreator/issues)
 
 > **Playback advances the live battle.** Replaying a sequence shows what happens next. Use an external recorder to save video. This alpha has no rewind or built-in MP4 export.
 

@@ -1,14 +1,14 @@
 # Defilade Trailer Creator — Compatibility Matrix
 
-| Componente / Mod | Versión referencia | Estado | Notas |
+| Component / Mod | Reference version | Status | Notes |
 | --- | --- | --- | --- |
-| Defilade | `0.1.283` (referencia histórica en `docs/smoke-test.txt`) | `PENDING_LIVE_TEST` | Pendiente de validación en partida real. Prueba histórica agotó RAM en `mud_walls.gd` con otra instancia abierta. |
-| DefiladeSE | `1.3.2` (referencia histórica) | `PENDING_LIVE_TEST` | API obligatoria (`_mod_init`, `register_setting`, `get_soldiers`, `get_vehicles`, `get_player_team`, `get_game_language`). |
-| Godot (Defilade build) | `4.7.1-stable (defilade_mt9g)` | `VERIFIED_UPSTREAM_0.1.0` | Validado por el autor en `0.1.0` (65 gráficos / 60 headless). |
-| Godot (QA local) | `4.4.1-stable.official.49a5bc7b6` | `VERIFIED_0.2.0` | Validado en `0.2.0`: 98 gráficos / 93 headless, 0 errores. |
-| Spanish Army | `1.2.13` (opcional) | `OPTIONAL_COMPATIBLE` | Sin dependencia dura (`depends: []`). Usa metas opcionales `es_unit_id`, `unit_id`, `display_name` con respaldo a `node.name`. |
-| Call to Defilade (CTD) / ES+ / otros mods de facción | No verificados | `UNTESTED` | No hay dependencias de facción; filtran por `team == api.get_player_team()` y propiedades `heli`/`dead`/`hp`. |
-| Windows PowerShell | `5.1.26100.9836` | `VERIFIED_0.2.0` | `qa/Test.ps1` y `Director.ps1` probados en PS 5.1 (requiere `-ExecutionPolicy Bypass` si no está firmado). |
-| PowerShell | `7.4+` | `COMPATIBLE_UNVERIFIED_LOCALLY` | Sintaxis compatible mantenida (verificada en Windows PowerShell 5.1). |
-| FFmpeg | `8.1.2` (WinGet) | `DETECTED_NOT_INTEGRATED` | Disponible para el futuro hito `0.3`. |
-| Multijugador online / split-process | — | `DISABLED_BY_DESIGN` | Bloqueado explícitamente por `battle_process: "one"` y `blocked()` en `main.gd`. |
+| Defilade | `0.1.283` (historical ref in `docs/smoke-test.txt`) | `PENDING_LIVE_TEST` | Pending live skirmish validation. Prior test hit OOM in `mud_walls.gd` with another instance running. |
+| DefiladeSE | `1.3.2` (historical ref) | `PENDING_LIVE_TEST` | Required API (`_mod_init`, `register_setting`, `get_soldiers`, `get_vehicles`, `get_player_team`, `get_game_language`). |
+| Godot (Defilade build) | `4.7.1-stable (defilade_mt9g)` | `VERIFIED_UPSTREAM_0.1.0` | Verified upstream in `0.1.0` (65 graphical / 60 headless). |
+| Godot (QA runner) | `4.4.1-stable` | `VERIFIED_0.2.0` | Verified in `0.2.0`: 119 graphical / 114 headless, 0 errors. |
+| Spanish Army | `1.2.13` (optional) | `OPTIONAL_COMPATIBLE` | No hard dependency (`depends: []`). Reads optional `es_unit_id`, `unit_id`, `display_name` metadata with fallback to `node.name`. |
+| Call to Defilade (CTD) / ES+ / other factions | Unverified | `UNTESTED` | Faction-agnostic; filters by `team == api.get_player_team()` and `heli`/`dead`/`hp`. |
+| Windows PowerShell | `5.1` | `VERIFIED_0.2.0` | `qa/Test.ps1` and `Director.ps1` verified (unsigned scripts require `-ExecutionPolicy Bypass`). |
+| PowerShell | `7.4+` | `COMPATIBLE_UNVERIFIED` | Compatible syntax preserved (verified on Windows PowerShell `5.1`). |
+| FFmpeg | Optional external CLI | `CANDIDATE_0.3` | Target encoder for milestone `0.3`. |
+| Online MP / split-process | — | `DISABLED_BY_DESIGN` | Explicitly blocked via `battle_process: "one"` and `blocked()` in `main.gd`. |

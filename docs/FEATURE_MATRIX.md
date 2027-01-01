@@ -1,24 +1,24 @@
 # Defilade Trailer Creator — Feature Matrix
 
-Clasificación según auditoría de código y ejecución en Godot 4.4.1 (API simulada).
+Status based on code audit and Godot `4.4.1` execution (simulated API and units).
 
-| ID | Funcionalidad | Estado | Archivos | Evidencia / Notas |
+| ID | Feature | Status | Files | Evidence / Notes |
 | --- | --- | --- | --- | --- |
-| F-01 | Activación `Ctrl+F8` y bloqueo en MP online / split-process | `WORKING_UNVERIFIED` | `main.gd`, `mod.json` | Verificado en Godot 4.4.1 simulado; pendiente partida real Defilade. |
-| F-02 | Restauración completa al salir (`leave()`) | `WORKING_UNVERIFIED` | `main.gd` | Verificado en simulador + guardas null añadidas + 15 ciclos sin fugas. |
-| F-03 | Cámara libre WASD/Q/E/Shift + giro botón derecho + rueda zoom | `WORKING_UNVERIFIED` | `main.gd`, `rig.gd` | Sin cambios regresivos; pendiente prueba de input en Defilade real. |
-| F-04 | Selección de unidades aliadas (clic y ciclado por tipo) | `WORKING_UNVERIFIED` | `rig.gd`, `main.gd` | Verificado; ahora preserva encuadre `Wide` al ciclar (`0.2.0`). |
-| F-05 | Encuadres `Wide`/`Action`/`Close` y movimientos `Hold`/`Push`/`Orbit`/`Pull` | `WORKING_VERIFIED` (sim) | `rig.gd`, `director.gd`, `panel.gd` | `pull` añadido y verificado visualmente en 4 resoluciones EN/ES. |
-| F-06 | Seguimiento suave en giros independiente de FPS | `WORKING_VERIFIED` (sim) | `rig.gd`, `director.gd` | Convergencia 30 vs 60 FPS `< 0.08 rad` verificada en Godot 4.4.1. |
-| F-07 | Encuadre consciente de pendientes y evitación de crestas | `WORKING_VERIFIED` (sim) | `rig.gd` | `sightline_lift` + `best_slope_yaw` verificados sobre terreno sintético. |
-| F-08 | Recuperación de sujeto perdido (`Recover`/`Hold`/`Stop`) | `WORKING_VERIFIED` (sim) | `rig.gd`, `director.gd`, `main.gd` | Probado: reemplazo cercano con glide, respaldo hold y modo estricto `stop`. |
-| F-09 | Secuencia 1–12 planos, reordenar, actualizar, eliminar | `WORKING_VERIFIED` (sim) | `director.gd`, `panel.gd` | Sin regresiones respecto a `0.1.0`. |
-| F-10 | Planes JSON extendidos (`fov_end`, `orbit_dir`, `easing`) y compat. `0.1.0` | `WORKING_VERIFIED` (sim) | `director.gd`, `Director.ps1` | Validación atómica y compatibilidad retroactiva probada. |
-| F-11 | Buzón local IA y `Director.ps1` (PS 5.1+ y 7.4+) | `WORKING_VERIFIED` (sim) | `bridge.gd`, `Director.ps1` | E2E probado incluyendo plan de 1 plano y ruta Unicode con espacios. |
-| F-12 | Fotos de prueba `preview.jpg` opt-in | `WORKING_VERIFIED` (sim) | `bridge.gd` | Probado en ejecución gráfica Godot 4.4.1 (pendiente escena 3D real). |
-| F-13 | UI bilingüe `Auto`/`EN`/`ES` con paridad de claves | `WORKING_VERIFIED` (sim) | `locales.json`, `panel.gd`, `main.gd` | Verificado en EN/ES en 1280×720, 1920×1080, 2560×1080 y 3840×2160. |
-| F-14 | Detección de oclusión de edificios / geometría 3D | `PLANNED` | `rig.gd` | Actualmente solo comprueba altura de terreno (`ground_y`). |
-| F-15 | Guardado/carga manual de proyectos desde UI | `PLANNED` | `panel.gd`, `director.gd` | No existe en `0.2.0`; solo planes JSON vía agente o memoria de partida. |
-| F-16 | Captura de vídeo, sincronización de audio y exportación MP4/FFmpeg | `PLANNED` | — | Hito `0.3`. FFmpeg 8.1.2 detectado en el sistema. |
-| F-17 | Keyframes libres / splines de cámara | `PLANNED` | — | Hito `0.4`. |
-| F-18 | Cortes automáticos por eventos de batalla | `PLANNED` | — | Hito `0.5`. |
+| F-01 | `Ctrl+F8` toggle and online/split-process block | `WORKING_UNVERIFIED` | `main.gd`, `mod.json` | Verified in Godot `4.4.1` simulator; pending live Defilade test. |
+| F-02 | Full state restoration on exit (`leave()`) | `WORKING_UNVERIFIED` | `main.gd` | Null guards added; 15 enter/leave cycles with zero leaked nodes. |
+| F-03 | Free camera (`WASD/Q/E/Shift`, right drag, wheel zoom) | `WORKING_UNVERIFIED` | `main.gd`, `rig.gd` | No regressions; pending live Defilade input test. |
+| F-04 | Friendly unit selection (click & type cycling) | `WORKING_UNVERIFIED` | `rig.gd`, `main.gd` | Preserves `Wide` framing while cycling units (`0.2.0`). |
+| F-05 | `Wide`/`Action`/`Close` presets & `Hold`/`Push`/`Orbit`/`Pull` motions | `WORKING_VERIFIED` (sim) | `rig.gd`, `director.gd`, `panel.gd` | `pull` added and visually verified in EN/ES across 4 resolutions. |
+| F-06 | Framerate-independent smooth turn tracking | `WORKING_VERIFIED` (sim) | `rig.gd`, `director.gd` | 30 vs 60 FPS convergence diff `< 0.08 rad`; final-frame yaw preserved. |
+| F-07 | Slope-aware framing and ridge sightline clearance | `WORKING_VERIFIED` (sim) | `rig.gd` | `sightline_lift` + `best_slope_yaw` verified on synthetic ridges. |
+| F-08 | Lost-subject recovery (`Recover`/`Hold`/`Stop`) | `WORKING_VERIFIED` (sim) | `rig.gd`, `director.gd`, `main.gd` | Mid-shot glide, pre-cut battlefield origin, hold fallback, and strict `Stop`. |
+| F-09 | 1–12 shot sequence edit, reorder, update, delete | `WORKING_VERIFIED` (sim) | `director.gd`, `panel.gd` | Verified including 12-shot maximum sequence playback. |
+| F-10 | Extended JSON plans (`fov_end`, `orbit_dir`, `easing`) & `0.1.0` compat | `WORKING_VERIFIED` (sim) | `director.gd`, `Director.ps1` | Atomic validation and backward compatibility verified. |
+| F-11 | Local AI mailbox and `Director.ps1` (PS `5.1+` & `7.4+`) | `WORKING_VERIFIED` (sim) | `bridge.gd`, `Director.ps1` | E2E tested incl. 1-shot plan, Unicode paths, stale request cleanup. |
+| F-12 | Opt-in `preview.jpg` test stills | `WORKING_VERIFIED` (sim) | `bridge.gd` | Tested in graphical Godot `4.4.1` (pending live 3D scene). |
+| F-13 | Bilingual EN/ES mod UI (`Auto`/`EN`/`ES`) with key parity | `WORKING_VERIFIED` (sim) | `locales.json`, `panel.gd`, `main.gd` | Verified across `1280×720`, `1920×1080`, `2560×1080`, `3840×2160`. |
+| F-14 | Building / 3D prop occlusion detection | `PLANNED` | `rig.gd` | Currently checks terrain height (`ground_y`) only. |
+| F-15 | In-UI manual project save/load | `PLANNED` | `panel.gd`, `director.gd` | Not in `0.2.0`; currently in-memory or JSON via `Director.ps1`. |
+| F-16 | Frame capture, audio cue sync, and FFmpeg MP4 export | `PLANNED` | — | Milestone `0.3`. |
+| F-17 | Free camera keyframes / splines | `PLANNED` | — | Milestone `0.4`. |
+| F-18 | Automated battle-event shot selection | `PLANNED` | — | Milestone `0.5`. |

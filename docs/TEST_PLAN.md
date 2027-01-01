@@ -1,23 +1,23 @@
 # Defilade Trailer Creator — Test Plan
 
-## A. Pruebas automáticas (ejecutables sin Defilade)
+## A. Automated tests (runnable without Defilade)
 
-1. **Suite headless**:
+1. **Headless suite**:
    ```powershell
-   powershell -ExecutionPolicy Bypass -File .\qa\Test.ps1 -Godot .\local\tools\godot-4.4.1\Godot_v4.4.1-stable_win64.exe
+   powershell -ExecutionPolicy Bypass -File .\qa\Test.ps1 -Godot 'C:\Tools\Godot.exe'
    ```
-   Cubre: bloqueo online/split-process, cámara, filtrado, edición y reordenación de planos, cambio de idioma EN/ES/Auto en vivo, limpieza de buzón, CLI `Director.ps1` (incluyendo plan de 1 plano y ruta Unicode con espacios), preservación de encuadre `Wide`, seguimiento suave en giros 30/60 FPS, `sightline_lift` + `best_slope_yaw`, `pull` + `fov_end` + `orbit_dir` + `easing`, recuperación `Recover`/`Hold`/`Stop`, 15 ciclos sin fugas y benchmark de 300 ticks.
-2. **Suite gráfica** (añadiendo `-Background .\docs\manual.jpg -NoCopyDocs` para no sobrescribir las capturas del repositorio):
-   Añade captura de los 4 paneles, `preview.jpg` 3D real y comprobación de escalado en 1280×720, 1920×1080, 2560×1080 y 3840×2160.
+   Covers: online/split-process restrictions, camera controls, unit filtering, sequence editing and reordering, live EN/ES/Auto language switching, mailbox cleanup, `Director.ps1` CLI (including 1-shot plans, Unicode paths with spaces, invalid non-array/13-shot rejection, stale `request.json` cleanup, and missing session handling), `Wide` framing preservation on cycle, smooth turn tracking (30 vs 60 FPS), final-frame yaw preservation, `sightline_lift` + `best_slope_yaw`, `pull` + `fov_end` + `orbit_dir` + `easing`, lost-unit recovery (`Recover`/`Hold`/`Stop`, mid-shot and pre-cut), 12-shot maximum sequence, unit filter edge cases, `display_name`, orthogonal camera reset, 15 leak-free enter/leave cycles, and a 300-tick benchmark.
+2. **Graphical suite** (pass `-Background .\docs\manual.jpg -NoCopyDocs` to avoid overwriting repository screenshots):
+   Adds panel captures, real 3D `preview.jpg`, and layout checks across `1280×720`, `1920×1080`, `2560×1080`, and `3840×2160` in both EN and ES.
 
-## B. Validación pendiente en partida real (Defilade + DefiladeSE)
+## B. Pending live match validation (Defilade + DefiladeSE)
 
-1. Iniciar **una sola instancia** de Defilade (evitar el OOM visto en `mud_walls.gd`) en escaramuza local de un solo proceso.
-2. Confirmar carga sin errores de `Defilade Trailer Creator v0.2.0` en el log de DefiladeSE (con Defilade vanilla y con Spanish Army opcional).
-3. Pulsar `Ctrl + F8`: verificar pausa automática, aparición limpia del panel, ocultación del HUD en vista limpia (`H`) y bloqueo de órdenes al juego.
-4. Probar WASD/Q/E/Shift, botón derecho y rueda, clic en unidades aliadas y ciclado preservando encuadre `Wide`.
-5. Probar secuencia con `hold`, `push`, `orbit` (`orbit_dir: -1`), `pull` y `fov_end` sobre terreno con desnivel y comprobar que no atraviesa el suelo.
-6. Probar pérdida real de unidad en los modos F9 `Recover`, `Hold` y `Stop`.
-7. Activar **Permitir fotos de prueba**, ejecutar `.\Director.ps1 preview 1` y revisar `preview.jpg` visualmente.
-8. Salir con `Ctrl + F8` o `Esc`: verificar restauración exacta de cámara original, HUD, ratón, `Engine.time_scale` y pausa.
-9. Repetir con segunda partida sin reiniciar el juego y comprobar que `retained` se limpia en `match_ended`.
+1. Launch a **single instance** of Defilade (avoid the historical OOM in `mud_walls.gd`) in a single-process local skirmish.
+2. Confirm `Defilade Trailer Creator v0.2.0` loads cleanly in the DefiladeSE log (both vanilla and with Spanish Army optional).
+3. Press `Ctrl + F8`: verify automatic pause, clean panel display, HUD hiding in clean view (`H`), and input blocking against the game.
+4. Test `WASD`/`Q`/`E`/`Shift`, right drag, wheel zoom, friendly unit click selection, and cycling while preserving `Wide` framing.
+5. Test a sequence combining `hold`, `push`, `orbit` (`orbit_dir: -1`), `pull`, and `fov_end` over sloped terrain and confirm zero terrain clipping.
+6. Test real unit loss under F9 `Recover`, `Hold`, and `Stop` modes.
+7. Enable **Allow test stills**, run `.\Director.ps1 preview 1`, and inspect `preview.jpg`.
+8. Exit with `Ctrl + F8` or `Esc`: confirm exact restoration of original camera, HUD, mouse mode, `Engine.time_scale`, and pause state.
+9. Start a second skirmish without restarting the game and verify `retained` clears on `match_ended`.

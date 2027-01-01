@@ -1,16 +1,16 @@
-# Defilade Trailer Creator — Handoff (0.2.0)
+# Defilade Trailer Creator — Handoff (`0.2.0`)
 
-Documento de continuidad para cualquier agente o desarrollador que retome este proyecto.
+Continuity document for any contributor or agent resuming work on this repository.
 
-## Estado exacto
+## Current state
 
-- **Rama activa**: `main` (tag `v0.2.0`, alineada con `dev/0.2.0-milestone`).
-- **Versión del mod**: `0.2.0`.
-- **Última tarea completada**: Validación pre-release `0.2.0` (fix de yaw en fotograma final, `shot_focus` en recuperación pre-corte, refresco de `recovery_mode` en `play()`, suite ampliada a `114` headless / `119` gráficos) y empaquetado Nexus Mods (`local/release/Defilade_Trailer_Creator_0.2.0.zip`).
-- **Snapshot de recuperación**: `local/baseline-0.1.0/` (`snapshot/`, `hashes.sha256`, `RECOVERY.txt`, ignorado por Git).
-- **Herramienta QA local**: `local/tools/godot-4.4.1/Godot_v4.4.1-stable_win64.exe` (ignorado por Git).
+- **Active branch**: `main` (tagged `v0.2.0`, GitHub Release published with `Defilade_Trailer_Creator_0.2.0.zip` and `.sha256`).
+- **Mod version**: `0.2.0`.
+- **Documentation policy**: All GitHub repository docs and release notes are **English only**. The mod interface (`locales.json`, panel, CLI messages) remains bilingual **EN/ES**.
+- **Privacy & integrity CI**: `.github/workflows/ci.yml` runs `python3 qa/check_repo.py` on every push and pull request.
+- **Last completed milestone**: `0.2.0` validated (`114` headless / `119` graphical checks, extracted ZIP E2E verified), sanitized, released on GitHub, and converted to English-only docs.
 
-## Comandos exactos
+## Exact commands
 
 ### Git
 ```powershell
@@ -18,27 +18,33 @@ git status
 git log --oneline -n 5
 ```
 
-### Pruebas QA (PowerShell 5.1+)
+### Privacy & integrity CI check
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\qa\Test.ps1 -Godot .\local\tools\godot-4.4.1\Godot_v4.4.1-stable_win64.exe
-powershell -ExecutionPolicy Bypass -File .\qa\Test.ps1 -Godot .\local\tools\godot-4.4.1\Godot_v4.4.1-stable_win64.exe -Background .\docs\manual.jpg -NoCopyDocs
+python -B qa/check_repo.py
 ```
 
-## Últimos resultados verificados
+### QA suite (Windows PowerShell `5.1+` or `7.4+`)
+```powershell
+powershell -ExecutionPolicy Bypass -File .\qa\Test.ps1 -Godot 'C:\Tools\Godot.exe'
+powershell -ExecutionPolicy Bypass -File .\qa\Test.ps1 -Godot 'C:\Tools\Godot.exe' -Background .\docs\manual.jpg -NoCopyDocs
+```
+
+## Latest verified results
 
 - **Headless `0.2.0` (pre-release)**: `QA 114 checks, failures=0, DTC PASS`, `PERF tick_us=27.8`, exit `0` (`12 468 ms`).
-- **Gráfico `0.2.0` (pre-release, OpenGL Compatibility)**: `QA 119 checks, failures=0, DTC PASS`, `PERF tick_us=29.8`, exit `0` (`15 583 ms`).
-- **No ejecutado**: Validación en **Defilade 0.1.283 + DefiladeSE 1.3.2** (pendiente de validación en partida real).
+- **Graphical `0.2.0` (pre-release, OpenGL Compatibility)**: `QA 119 checks, failures=0, DTC PASS`, `PERF tick_us=29.8`, exit `0` (`15 583 ms`).
+- **Not yet run**: Live skirmish validation in **Defilade `0.1.283` + DefiladeSE `1.3.2`**.
 
-## Limitaciones y elementos a preservar
+## Guardrails
 
-- No sobrescribir `docs/manual.jpg`, `docs/manual_en.jpg`, `docs/agent.jpg`, `docs/agent_en.jpg` con fondos que ya contengan UI horneada (usar `-NoCopyDocs` salvo que se pase un fotograma limpio del juego).
-- Mantener **idénticos** `AGENTS.md` (raíz) y `mods/defilade_trailer_creator/AGENTS.md`.
-- Mantener compatibilidad hacia atrás con planes JSON `0.1.0` y paridad de claves entre `en` y `es` en `locales.json`.
-- No modificar proyectos externos ni archivos originales del juego.
+- Do not overwrite `docs/manual.jpg`, `docs/manual_en.jpg`, `docs/agent.jpg`, or `docs/agent_en.jpg` with frames that already contain baked-in UI (use `-NoCopyDocs` unless supplying a clean game frame).
+- Keep `AGENTS.md` and `mods/defilade_trailer_creator/AGENTS.md` byte-for-byte identical.
+- Keep `docs/CREDITS.txt` and `mods/defilade_trailer_creator/CREDITS.txt` byte-for-byte identical.
+- Keep `locales.json` `en` and `es` keys strictly matched.
+- Never commit local paths, private IPs, personal machine details, or secrets (`qa/check_repo.py` enforces this).
 
-## Siguiente acción concreta
+## Next concrete action
 
-1. En una instalación local de **Defilade + DefiladeSE**, copiar `mods/defilade_trailer_creator` a `Defilade/mods/` y ejecutar la lista de comprobación real en [TEST_PLAN.md](TEST_PLAN.md).
-2. Tras validar en vivo, regenerar las 4 capturas de `docs/*.jpg` usando un fotograma limpio real del juego.
-3. Iniciar el hito siguiente prioritario: guardado/carga manual JSON desde UI o integración opcional con FFmpeg (`0.3`).
+1. In a local **Defilade + DefiladeSE** installation, copy `mods/defilade_trailer_creator` into `Defilade/mods/` and execute the live checklist in [TEST_PLAN.md](TEST_PLAN.md).
+2. Refresh `docs/*.jpg` from a clean live game frame after validation.
+3. Merge/publish milestone `0.3.0` (`dev/0.3.0-capture-export`: async frame capture, cue sheets, audio plan, and FFmpeg MP4 export) once reviewed.

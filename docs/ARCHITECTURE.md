@@ -1,20 +1,20 @@
 # Defilade Trailer Creator — Architecture
 
-## Componentes principales (`mods/defilade_trailer_creator/`)
+## Core modules (`mods/defilade_trailer_creator/`)
 
-| Módulo | Responsabilidad | Dependencias |
+| Module | Responsibility | Dependencies |
 | --- | --- | --- |
-| `mod.json` | Metadatos del mod (`id`, `version: 0.2.0`, `battle_process: "one"`, `depends: []`). | DefiladeSE |
-| `main.gd` | Ciclo de vida (`_mod_init`, `enter`, `leave`, `ended`, `_mod_unload`), entrada (`_input`), `_process`, ajustes F9 (`language`, `recover_lost`), orquestación UI y puente IA. | `rig.gd`, `director.gd`, `panel.gd`, `bridge.gd`, `locales.json` |
-| `rig.gd` | Cámara independiente (`Camera3D`), seguimiento suave por suavizado exponencial, detección de crestas y pendientes (`sightline_lift`, `best_slope_yaw`), selección por clic y reemplazo de unidad cercana (`find_replacement`). | `arena.ground_y`, DefiladeSE API |
-| `director.gd` | Secuencia de 1–12 planos, validación atómica de planes JSON (`load_plan`), interpolación con curvas (`smooth`, `linear`, `ease_in`, `ease_out`), movimientos (`hold`, `push`, `orbit`, `pull`), `fov_end`, `orbit_dir` y recuperación de sujeto perdido. | `rig.gd`, DefiladeSE API |
-| `panel.gd` | UI `CanvasLayer` aislada en capa `1 << 19` (`MASK`), autoescalado para 1280×720 hasta 3840×2160, paneles Manual y Agente IA, tira de 12 planos. | `locales.json` |
-| `bridge.gd` | Buzón local `user://defilade_trailer_creator/` (activo solo en modo Agente IA), sesión aleatoria de 12 bytes, deduplicación por UUID, escritura atómica con reintento/respaldo, capturas opcionales `preview.jpg`. | `director.gd`, `host` |
-| `Director.ps1` | Cliente PowerShell (5.1+ y 7.4+) para agentes externos. Operaciones: `help`, `status`, `plan`, `preview`, `play`, `stop`. | `locales.json`, buzón local |
-| `locales.json` | Catálogo bilingüe `en` / `es` con paridad estricta de claves. | — |
+| `mod.json` | Mod metadata (`id`, `version: 0.2.0`, `battle_process: "one"`, `depends: []`). | DefiladeSE |
+| `main.gd` | Lifecycle (`_mod_init`, `enter`, `leave`, `ended`, `_mod_unload`), input (`_input`), `_process`, F9 settings (`language`, `recover_lost`), UI and AI bridge orchestration. | `rig.gd`, `director.gd`, `panel.gd`, `bridge.gd`, `locales.json` |
+| `rig.gd` | Independent `Camera3D`, exponential turn smoothing, ridge/slope framing (`sightline_lift`, `best_slope_yaw`), ray-free screen-space picking, and nearest-ally lookup (`find_replacement`). | `arena.ground_y`, DefiladeSE API |
+| `director.gd` | 1–12 shot sequence, atomic JSON plan validation (`load_plan`), easing curves (`smooth`, `linear`, `ease_in`, `ease_out`), motions (`hold`, `push`, `orbit`, `pull`), `fov_end`, `orbit_dir`, and lost-subject recovery. | `rig.gd`, DefiladeSE API |
+| `panel.gd` | `CanvasLayer` UI isolated on layer `1 << 19` (`MASK`), responsive scaling from `1280×720` to `3840×2160`, Manual & AI agent views, 12-shot sequence strip. | `locales.json` |
+| `bridge.gd` | Local mailbox under `user://defilade_trailer_creator/` (active only in AI agent mode), 12-byte random session ID, UUID deduplication, atomic write retry/fallback, opt-in `preview.jpg`. | `director.gd`, `host` |
+| `Director.ps1` | PowerShell (`5.1+` and `7.4+`) client for external agents. Commands: `help`, `status`, `plan`, `preview`, `play`, `stop`. | `locales.json`, local mailbox |
+| `locales.json` | Bilingual `en` / `es` catalog for the in-game UI and CLI messages with strict key parity. | — |
 
-## Flujo de datos y aislamiento
+## Data flow and isolation
 
-- **Capa visual**: `panel.gd` marca sus controles con `visibility_layer = 1 << 19`. En vista limpia / reproducción, `canvas_cull_mask` pasa a `0` y el cursor se oculta; al salir (`leave()`) se restauran cámara original, `canvas_cull_mask`, `mouse_mode`, `Engine.time_scale` y `get_tree().paused`.
-- **Comunicación IA**: solo mediante archivos JSON locales en `%APPDATA%\Godot\app_userdata\Defilade\defilade_trailer_creator` (`session.json`, `request.json`, `response.json`, y `preview.jpg` solo si el jugador habilita fotos de prueba). No hay red ni telemetría.
-- **Estado temporal**: `main.gd` corre con `PROCESS_MODE_ALWAYS`, mide `dt` con reloj real (`Time.get_ticks_usec()`) y aplica `Engine.time_scale` para controlar la velocidad de simulación (`0.25×`, `0.5×`, `1×`).
+- **Visual layer**: `panel.gd` tags controls with `visibility_layer = 1 << 19`. During clean view and playback, `canvas_cull_mask` is set to `0` and the cursor is hidden; `leave()` restores original camera, `canvas_cull_mask`, `mouse_mode`, `Engine.time_scale`, and `get_tree().paused`.
+- **AI bridge**: strictly local JSON files in `%APPDATA%\Godot\app_userdata\Defilade\defilade_trailer_creator` (`session.json`, `request.json`, `response.json`, plus `preview.jpg` only when test stills are enabled). No network access or telemetry.
+- **Time handling**: `main.gd` runs with `PROCESS_MODE_ALWAYS`, tracks real-time `dt` via `Time.get_ticks_usec()`, and sets `Engine.time_scale` to control simulation speed (`0.25×`, `0.5×`, `1×`).

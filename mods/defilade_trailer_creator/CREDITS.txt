@@ -5,9 +5,5 @@ SPECIAL THANKS
 
 P3LAY, thank you for creating Defilade Script Extender and Mod Menu (DefiladeSE) and sharing it with the community. Your work gave us the tools to turn the camera experiments behind our Spanish Army trailer into an editor other players can use to tell their own stories.
 
-AGRADECIMIENTOS
-
-P3LAY, gracias por crear Defilade Script Extender and Mod Menu (DefiladeSE) y compartirlo con la comunidad. Tu trabajo nos permitió convertir las pruebas de cámara que hicimos para el tráiler de Spanish Army en un editor con el que otros jugadores pueden contar sus propias historias.
-
 DefiladeSE · Nexus Mods
 https://www.nexusmods.com/defilade/mods/3
