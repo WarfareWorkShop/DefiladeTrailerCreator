@@ -103,13 +103,13 @@ func setup(strings,preference):
   "pressed":skin(GOLD),"hover_pressed":skin(Color("#ffd37c")),"disabled":skin(Color("#1b2731"))}
  names=[words.free,words.infantry,words.vehicle,words.air]
  frames=[words.wide,words.action,words.close]
- moves=[words.hold,words.push,words.orbit]
+ moves=[words.hold,words.push,words.orbit,words.pull]
  left=card(368)
  var v=stack(left,9)
  var h=row(v)
  caption(h,"DEFILADE",16,GOLD)
  caption(h,"TRAILER CREATOR",16)
- caption(h,"  0.1.0",12,MUTED,true)
+ caption(h,"  0.2.0",12,MUTED,true)
  button(h,"exit","×",34)
  h=row(v)
  caption(h,words.language,14,MUTED,true)
@@ -139,7 +139,7 @@ func setup(strings,preference):
  button(h,"in","+",36)
  button(h,"reset",words.reset_view,112)
  h=row(manual)
- for i in 3:button(h,"motion"+str(i),moves[i],0,true)
+ for i in 4:button(h,"motion"+str(i),moves[i],0,true)
  section(manual,"03",words.timing)
  h=row(manual)
  button(h,"pause",words.pause,0,true)
@@ -220,7 +220,7 @@ func update_view(d,ai,paused,note):
  buttons.agent.set_pressed_no_signal(ai)
  select("kind",4,r.group)
  select("frame",3,r.framing)
- select("motion",3,d.motion)
+ select("motion",4,d.motion)
  select("rate",3,d.RATES.find(d.speed))
  buttons.pause.set_pressed_no_signal(paused)
  buttons.prev.disabled=r.group==0

@@ -14,7 +14,7 @@ if (Test-Path -LiteralPath $sessionFile) {
     catch { $meta = $null }
 }
 $locale = (Get-UICulture).TwoLetterISOLanguageName
-if ($meta.language -in 'en','es') { $locale = $meta.language }
+if ($meta -and $meta.language -in 'en','es') { $locale = $meta.language }
 if ($Language -in 'en','es') { $locale = $Language.ToLowerInvariant() }
 if ($locale -ne 'es') { $locale = 'en' }
 $words = $catalog.$locale
@@ -35,8 +35,10 @@ if ($Action -eq 'plan') {
         if ($file.PSIsContainer -or $file.Length -gt 32768) { throw $words.cli_plan }
         $data = Get-Content -LiteralPath $Plan -Raw -Encoding UTF8 | ConvertFrom-Json
     } catch { throw $words.cli_plan }
-    if ($data.shots -isnot [array] -or $data.shots.Count -lt 1 -or $data.shots.Count -gt 12) { throw $words.expected_1_to_12_shots }
-    $request.shots = $data.shots
+    if ($null -eq $data -or $null -eq $data.shots -or $data.shots -isnot [array]) { throw $words.expected_1_to_12_shots }
+    [object[]]$shotsArray = @($data.shots)
+    if ($shotsArray.Count -lt 1 -or $shotsArray.Count -gt 12) { throw $words.expected_1_to_12_shots }
+    $request.shots = [object[]]$shotsArray
 }
 $encoding = [Text.UTF8Encoding]::new($false)
 $payload = $request | ConvertTo-Json -Compress -Depth 10
@@ -46,6 +48,14 @@ $target = Join-Path $Mailbox 'request.json'
 $response = Join-Path $Mailbox 'response.json'
 try {
     [IO.File]::WriteAllText($temp, $payload, $encoding)
+    if (Test-Path -LiteralPath $target) {
+        $existing = Get-Item -LiteralPath $target -ErrorAction Stop
+        if (([DateTime]::UtcNow - $existing.LastWriteTimeUtc).TotalSeconds -gt 10) {
+            Remove-Item -LiteralPath $target -Force -ErrorAction Stop
+        } else {
+            throw $words.cli_wait
+        }
+    }
     [IO.File]::Move($temp,$target)
 } catch { throw $words.cli_wait }
 finally { if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp } }

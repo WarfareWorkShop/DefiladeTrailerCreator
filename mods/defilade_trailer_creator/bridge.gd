@@ -13,14 +13,27 @@ var pending=false
 
 func publish(file,data):
  var tmp=DIR+file+".tmp"
+ var global_tmp=ProjectSettings.globalize_path(tmp)
+ var global_dst=ProjectSettings.globalize_path(DIR+file)
+ var payload=JSON.stringify(data)
  var stream=FileAccess.open(tmp,FileAccess.WRITE)
  if stream==null:return false
- stream.store_string(JSON.stringify(data))
+ stream.store_string(payload)
  stream.close()
- return DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp),ProjectSettings.globalize_path(DIR+file))==OK
+ for attempt in 3:
+  if DirAccess.rename_absolute(global_tmp,global_dst)==OK:return true
+ # Fallback for transient Windows file locks while an external reader polls response.json
+ var direct=FileAccess.open(DIR+file,FileAccess.WRITE)
+ var ok=false
+ if direct!=null:
+  direct.store_string(payload)
+  direct.close()
+  ok=true
+ if FileAccess.file_exists(tmp):DirAccess.remove_absolute(global_tmp)
+ return ok
 
 func sync_language(locale):
- return publish("session.json",{"session":session,"version":"0.1.0","language":locale})
+ return publish("session.json",{"session":session,"version":"0.2.0","language":locale})
 
 func open(locale):
  if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))!=OK:return false
@@ -85,7 +98,7 @@ func poll(host):
    host.preview(true)
    for i in 3:await RenderingServer.frame_post_draw
    pending=false
-   if token!=session or not is_instance_valid(host) or not host.active:return
+   if token!=session or not is_instance_valid(host) or not host.active or not is_instance_valid(host.ui):return
    result="cancelled"
    if host.clean and allow_stills:
     var img=host.get_viewport().get_texture().get_image()
@@ -103,6 +116,10 @@ func poll(host):
  last_message="op_"+str(op) if result=="ok" else result
  var message=host.words.get(last_message,host.words.unknown_command)
  host.ui.bridge_info.text=message
+ var camera_info={}
+ if host.rig!=null and is_instance_valid(host.rig.lens):
+  camera_info={"fov":host.rig.lens.fov,"distance":host.rig.distance}
  publish("response.json",{"session":session,"id":id,"result":result,
   "language":host.locale,"message":message,"brief":brief,"allow_stills":allow_stills,"state":report,"playing":d.playing,"index":d.index+1,
+  "recoveries":d.recoveries,"recovery_mode":d.recovery_mode,"camera":camera_info,
   "shots":d.plan_info(),"units":d.inventory()})

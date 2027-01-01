@@ -1,6 +1,7 @@
-param(
+﻿param(
     [Parameter(Mandatory)][string]$Godot,
-    [string]$Background
+    [string]$Background,
+    [switch]$NoCopyDocs
 )
 $ErrorActionPreference='Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -20,7 +21,17 @@ if ($Background) {
     Copy-Item -LiteralPath $Background -Destination "$work/back.jpg"
     $flags='--rendering-method gl_compatibility --resolution 1600x900 --position -6500,-6500'
 }
-$run=Start-Process -FilePath $exe -Environment @{APPDATA=$work;LOCALAPPDATA=$work} -WorkingDirectory $work -WindowStyle Hidden -ArgumentList "$flags --audio-driver Dummy --max-fps 60 --quit-after 2000" -RedirectStandardOutput "$work/qa.out" -RedirectStandardError "$work/qa.err" -PassThru
+$origAppData = $env:APPDATA
+$origLocalAppData = $env:LOCALAPPDATA
+try {
+    $env:APPDATA = $work
+    $env:LOCALAPPDATA = $work
+    $run = Start-Process -FilePath $exe -WorkingDirectory $work -WindowStyle Hidden -ArgumentList "$flags --audio-driver Dummy --max-fps 60 --quit-after 2000" -RedirectStandardOutput "$work/qa.out" -RedirectStandardError "$work/qa.err" -PassThru
+    $null = $run.Handle
+} finally {
+    $env:APPDATA = $origAppData
+    $env:LOCALAPPDATA = $origLocalAppData
+}
 try {
     for ($i=0; $i -lt 300 -and !$run.HasExited -and !(Test-Path "$work/mailbox.txt"); $i++) {
         Start-Sleep -Milliseconds 100
@@ -47,6 +58,25 @@ try {
     '{"shots":[{"kind":"vehicle","frame":"action","motion":"orbit","seconds":1},{"kind":"air","frame":"wide","motion":"push","seconds":1}]}' | Set-Content "$work/plan.json" -Encoding utf8
     $loaded = & $tool plan "$work/plan.json" -Mailbox $box | ConvertFrom-Json
     if ($loaded.shots.Count -ne 2) {throw 'Bad plan'}
+    '{"shots":[{"kind":"vehicle","frame":"action","motion":"pull","seconds":2,"fov":40,"fov_end":26,"easing":"ease_out"}]}' | Set-Content "$work/plan prueba áéíóú.json" -Encoding utf8
+    $oneShot = & $tool plan "$work/plan prueba áéíóú.json" -Mailbox $box | ConvertFrom-Json
+    if ($oneShot.shots.Count -ne 1 -or $oneShot.shots[0].motion -ne 'pull' -or $oneShot.shots[0].fov_end -ne 26 -or $oneShot.shots[0].easing -ne 'ease_out') {throw 'Bad 1-shot unicode/extended plan'}
+    $loaded = & $tool plan "$work/plan.json" -Mailbox $box | ConvertFrom-Json
+    if ($loaded.shots.Count -ne 2) {throw 'Bad plan restore'}
+    '{"shots":{"kind":"free","frame":"wide"}}' | Set-Content "$work/nonarray.json" -Encoding utf8
+    try { & $tool plan "$work/nonarray.json" -Language en -Mailbox $box; throw 'Unexpected non-array' }
+    catch { if ($_.Exception.Message -ne $catalog.en.expected_1_to_12_shots) { throw } }
+    $thirteen = @{shots=@(1..13 | ForEach-Object { @{kind='free';frame='wide';seconds=1} })} | ConvertTo-Json -Compress -Depth 5
+    Set-Content "$work/thirteen.json" $thirteen -Encoding utf8
+    try { & $tool plan "$work/thirteen.json" -Language en -Mailbox $box; throw 'Unexpected 13 shots' }
+    catch { if ($_.Exception.Message -ne $catalog.en.expected_1_to_12_shots) { throw } }
+    $staleReq = Join-Path $box 'request.json'
+    Set-Content $staleReq '{"stale":true}' -Encoding utf8
+    (Get-Item -LiteralPath $staleReq).LastWriteTimeUtc = [DateTime]::UtcNow.AddSeconds(-20)
+    $afterStale = & $tool status -Mailbox $box | ConvertFrom-Json
+    if ($afterStale.result -ne 'ok') { throw 'Stale request not recovered' }
+    try { & $tool status -Language en -Mailbox (Join-Path $work 'missing-mailbox'); throw 'Unexpected missing session' }
+    catch { if ($_.Exception.Message -ne $catalog.en.cli_start) { throw } }
     if ($Background) {
         $preview = & $tool preview 2 -Mailbox $box | ConvertFrom-Json
         if (!$preview.allow_stills -or $preview.index -ne 2 -or !(Test-Path "$box/preview.jpg")) {throw 'No still'}
@@ -65,7 +95,9 @@ try {
     Get-Content "$work/qa.out","$work/qa.err" -TotalCount 40
     if ($run.HasExited) {Remove-Item -LiteralPath $exe}
 }
-if ($run.ExitCode -ne 0 -or !(Select-String -Path "$work/qa.out" -SimpleMatch 'DTC PASS') -or (Select-String -Path "$work/qa.err" -Pattern 'ERROR')) { throw 'QA failed' }
-if ($Background) {
+$exitCode = $run.ExitCode
+if ($null -eq $exitCode) { $run.Refresh(); $exitCode = $run.ExitCode }
+if ($exitCode -ne 0 -or !(Select-String -Path "$work/qa.out" -SimpleMatch 'DTC PASS') -or (Select-String -Path "$work/qa.err" -Pattern 'ERROR')) { throw "QA failed (exit=$exitCode)" }
+if ($Background -and !$NoCopyDocs) {
     foreach ($image in 'manual.jpg','agent.jpg','manual_en.jpg','agent_en.jpg') {Copy-Item "$work/$image" -Destination "$root/docs/$image" -Force}
 }

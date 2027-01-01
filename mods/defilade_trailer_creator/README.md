@@ -1,4 +1,4 @@
-# Defilade Trailer Creator · 0.1.0
+# Defilade Trailer Creator · 0.2.0
 
 [English](#english) · [Español](#español)
 
@@ -10,7 +10,7 @@ A Warfare WorkShop prototype for directing shots in local skirmishes. Compose a 
 
 1. Close the game and install DefiladeSE. Extract the mod ZIP into the Defilade root folder. Check that `mods/defilade_trailer_creator/mod.json` exists. Use single-process mode for local matches. Spanish Army is optional.
 2. During a running battle, press **Ctrl + F8** to open the editor and pause. Under **Language**, select **Auto**, **EN** or **ES**. Auto follows the game language and falls back to English. Your selection is saved in F9. Switching languages keeps your sequence, draft and agent connection.
-3. In **Manual**, click a friendly unit or use the categories and arrows. Choose Wide, Action or Close. Combine the framing with Hold, Push in or Orbit. Hold follows the unit at a fixed angle.
+3. In **Manual**, click a friendly unit or use the categories and arrows. Choose Wide, Action or Close. Combine the framing with Hold, Push in, Orbit or Pull out. Hold follows the unit smoothly through turns. Configure **Lost unit** in F9 (**Recover**, **Hold** or **Stop**) if a subject is destroyed mid-take.
 4. Choose the speed and duration, press **Add shot** and repeat. Speed controls the simulation. Four seconds at 0.5× show about two seconds of battle. Each shot lasts 1–15 seconds.
 5. Select a numbered shot to recall it. Use the sequence arrows to reorder shots, **Update** to replace the selected shot with the current view and **Delete** to remove it. A sequence holds up to 12 shots.
 6. **Play** hides the panels and advances the live battle. Playback pauses at the end or when you press Esc. Playing again shows what happens next. The battle cannot rewind. If a subject is lost, replace or remove that shot.
@@ -54,7 +54,7 @@ Prototipo de Warfare WorkShop para dirigir una secuencia en una escaramuza local
 
 1. Con el juego cerrado y DefiladeSE instalado, extrae el ZIP en la raíz de Defilade. Comprueba que existe `mods/defilade_trailer_creator/mod.json`. Usa un solo proceso para la partida local. Spanish Army es opcional.
 2. En una batalla activa pulsa **Ctrl + F8**. La partida se pausa. En **Idioma** elige **Auto**, **EN** o **ES**. Auto sigue el idioma del juego y usa inglés si el idioma no está disponible. La elección se guarda en F9 y puedes cambiarla sin perder el montaje, el borrador ni el enlace con el agente.
-3. En **Manual** elige una unidad de tu bando con un clic o recorre las categorías y sus flechas. Elige General, Acción o Detalle. Combina el encuadre con Fijo, Acercar u Órbita. Fijo mantiene el ángulo mientras sigue a la unidad.
+3. En **Manual** elige una unidad de tu bando con un clic o recorre las categorías y sus flechas. Elige General, Acción o Detalle. Combina el encuadre con Fijo, Acercar, Órbita o Alejar. Fijo sigue a la unidad suavemente en los giros. Configura **Unidad perdida** en F9 (**Recover**, **Hold** o **Stop**) si se destruye el sujeto durante la toma.
 4. Escoge velocidad y segundos, pulsa **Añadir plano** y repite. La velocidad cambia la simulación. Cuatro segundos a 0,5× muestran unos dos segundos de batalla. La duración de cada plano va de 1 a 15 segundos.
 5. Pulsa un número de la secuencia para recuperar el plano. Usa las flechas de la secuencia para cambiar su posición, **Actualizar** para sustituirlo por el encuadre actual y **Quitar** para eliminarlo. Se admiten 12 planos.
 6. **Reproducir** oculta los paneles y hace avanzar la batalla. Se vuelve a la pausa al acabar o al pulsar Esc. Al volver a reproducir verás lo que suceda a continuación. El tiempo de la partida no se rebobina. Si se pierde un protagonista, sustituye ese plano o quítalo.

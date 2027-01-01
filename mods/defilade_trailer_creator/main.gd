@@ -8,6 +8,7 @@ var director
 var ui
 var link
 const OPTIONS=["Auto","English","Español"]
+const RECOVERY_OPTIONS=["Recover","Hold","Stop"]
 var locales
 var words
 var preference="Auto"
@@ -28,6 +29,7 @@ func _mod_init(a):
  process_mode=PROCESS_MODE_ALWAYS
  set_process(false)
  api.register_setting("language",{"type":"choice","label":"Language / Idioma","options":["Auto","Español","English"],"default":"Auto"})
+ api.register_setting("recover_lost",{"type":"choice","label":"Lost unit / Unidad perdida","options":RECOVERY_OPTIONS,"default":"Recover"})
  locales=api.load_json("locales.json",{})
  if not locales is Dictionary or not locales.get("en") is Dictionary or not locales.get("es") is Dictionary:
   set_process_input(false)
@@ -50,6 +52,11 @@ func language():
  locale="es" if code.strip_edges().to_lower().begins_with("es") else "en"
  words=locales[locale]
 
+func recovery_mode():
+ var choice=str(api.get_setting("recover_lost","Recover")).strip_edges().to_lower()
+ if choice in ["recover","hold","stop"]:return choice
+ return "recover"
+
 func build_panel():
  ui=modules.panel.new()
  add_child(ui)
@@ -60,6 +67,7 @@ func change_language(option):
  if option!=preference:api.set_setting("language",option)
  language()
  # Keep the shot list, camera and agent session alive. Only the controls are rebuilt.
+ var was_clean=clean
  var old=ui
  old.hide()
  build_panel()
@@ -67,6 +75,8 @@ func change_language(option):
  ui.brief.set_caret_line(old.brief.get_caret_line())
  ui.brief.set_caret_column(old.brief.get_caret_column())
  old.queue_free()
+ if director!=null:director.recovery_mode=recovery_mode()
+ if was_clean:preview(true)
  if ai:
   ui.buttons.permission.set_pressed_no_signal(link.allow_stills)
   ui.buttons.permission.text=words.allow_yes if link.allow_stills else words.allow_no
@@ -93,10 +103,12 @@ func _exit_tree():
  leave()
 
 func blocked():
- if api.where()!="both" or api.is_online_mp() or not api.is_in_match():return true
+ if api==null or api.where()!="both" or api.is_online_mp() or not api.is_in_match():return true
  if not is_instance_valid(game) or api.get_game()!=game or game.get("match_over")==true:return true
- var menu=api.get_se().get("_mod_menu")
- if is_instance_valid(menu) and menu.get("_is_open")==true:return true
+ var se=api.get_se()
+ if is_instance_valid(se):
+  var menu=se.get("_mod_menu")
+  if is_instance_valid(menu) and menu.get("_is_open")==true:return true
  var pause_menu=game.get("pause_menu")
  return is_instance_valid(pause_menu) and pause_menu.get("is_open")==true
 
@@ -113,6 +125,7 @@ func enter():
  rig.start(game,original)
  director=modules.director.new()
  director.setup(rig,api)
+ director.recovery_mode=recovery_mode()
  if game.get_instance_id()!=last_game_id:retained=[]
  last_game_id=game.get_instance_id()
  director.shots=retained
@@ -131,18 +144,20 @@ func leave():
  if not active:return
  active=false
  set_process(false)
- retained=director.shots
- link.close()
+ if director!=null:retained=director.shots
+ if link!=null:link.close()
  dragging=false
  if is_instance_valid(ui):
   ui.hide()
   ui.queue_free()
- if is_instance_valid(rig.lens):rig.lens.queue_free()
+ if rig!=null and is_instance_valid(rig.lens):rig.lens.queue_free()
  if is_instance_valid(original) and original.is_inside_tree():original.make_current()
- get_viewport().canvas_cull_mask=saved.mask
- Input.mouse_mode=saved.mouse
- Engine.time_scale=saved.time
- get_tree().paused=saved.paused
+ var vp=get_viewport()
+ if is_instance_valid(vp) and saved.has("mask"):vp.canvas_cull_mask=saved.mask
+ if saved.has("mouse"):Input.mouse_mode=saved.mouse
+ if saved.has("time"):Engine.time_scale=saved.time
+ var tree=get_tree()
+ if is_instance_valid(tree) and saved.has("paused"):tree.paused=saved.paused
  director=null
  rig=null
  link=null
@@ -164,6 +179,7 @@ func refresh(message=""):
  ui.update_view(director,ai,get_tree().paused,note)
 
 func play():
+ director.recovery_mode=recovery_mode()
  if not director.begin():
   refresh(words.missing)
   return false
@@ -183,7 +199,8 @@ func stop(reason):
   rig.detach()
   refresh(words.lost_review)
  elif reason=="loaded":refresh(words.loaded)
- elif reason=="done":refresh(words.done)
+ elif reason=="done":
+  refresh(words.done_recovered%director.recoveries if director.recoveries>0 else words.done)
  else:refresh()
 
 func cycle(kind,step):

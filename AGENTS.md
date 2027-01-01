@@ -1,4 +1,4 @@
-# Defilade Trailer Creator · Director agent · 0.1.0
+# Defilade Trailer Creator · Director agent · 0.2.0
 
 Follow this guide when the player asks you to design, edit or direct shots. For code changes, work on the project and its QA suite. Do not start a match or publish content as part of a code change.
 
@@ -27,7 +27,7 @@ The local mailbox is under `%APPDATA%\Godot\app_userdata\Defilade\defilade_trail
 4. Send one command at a time. Load the plan and verify the result, shot order and total duration. If the tool reports `unit_unavailable`, refresh the inventory and adjust the plan. If communication fails, check `status` before retrying.
 5. When `allow_stills` is true, use `preview` with a one-based shot number. Open the latest `preview.jpg` in the mailbox with a local viewer. Check framing, ground clearance and obstructions. Revise the plan and repeat the check as needed. Only one still is kept. If permission is off, proceed without stills and make no visual claims.
 6. If asked to direct or play, run `play`. **Playback advances the live battle.** The editor pauses at the end. For a draft request, leave the plan ready. While playing, check `status` every one or two seconds until `done`, `lost` or `stopped`. Respect player interruptions. If the player returns to Manual, end the session. Use `stop` if asked or if playback began by mistake.
-7. Report the duration, shot order, subject availability and what actually ran. Version 0.1.0 controls the in-game camera. Do not claim that a video was recorded or exported. Do not upload assets or publish material.
+7. Report the duration, shot order, subject availability and what actually ran. Version 0.2.0 controls the in-game camera. Do not claim that a video was recorded or exported. Do not upload assets or publish material.
 
 ## Commands
 
@@ -51,9 +51,12 @@ Supply a JSON object with a `shots` array of 1–12 objects. The maximum request
 | kind | Required. free, infantry, vehicle, air |
 | frame | Required. wide, action, close |
 | unit | Optional unit ID from status as a string. Omit for free shots |
-| motion | hold, push, orbit. Defaults to hold |
+| motion | hold, push, orbit, pull. Defaults to hold |
 | seconds | Whole seconds from 1 to 15. Defaults to 4 |
 | speed | 0.25, 0.5 or 1. Defaults to 1 |
 | fov | Vertical field of view from 20 to 85 degrees. Defaults to the frame preset |
+| fov_end | Optional ending vertical FOV from 20 to 85 degrees. Defaults to `fov` |
+| orbit_dir | Optional orbit direction: `1` or `-1`. Defaults to `1` |
+| easing | Optional curve: smooth, linear, ease_in, ease_out. Defaults to smooth |
 
 Use friendly units already present in the match. Do not change game settings or try to reconnect after the player disconnects the agent.

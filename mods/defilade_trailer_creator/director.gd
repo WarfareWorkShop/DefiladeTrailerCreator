@@ -3,7 +3,8 @@ extends RefCounted
 # A shot stores a pose, never a copy of the battle. Both editors use the same cuts.
 const KINDS=["free","infantry","vehicle","air"]
 const FRAMES=["wide","action","close"]
-const MOVES=["hold","push","orbit"]
+const MOVES=["hold","push","orbit","pull"]
+const EASINGS=["smooth","linear","ease_in","ease_out"]
 const RATES=[0.25,0.5,1.0]
 const LIMIT=12
 var shots=[]
@@ -13,6 +14,9 @@ var playing=false
 var seconds=4
 var motion=0
 var speed=1.0
+var recovery_mode="recover"
+var recoveries=0
+var _base_yaw=0.0
 var rig
 var api
 
@@ -23,6 +27,7 @@ func setup(camera_rig,a):
 func snapshot():
  return {"kind":rig.group,"unit":rig.subject,"focus":rig.focus,"frame":rig.framing,
   "yaw":rig.yaw,"pitch":rig.pitch,"distance":rig.distance,"fov":rig.lens.fov,
+  "fov_end":rig.lens.fov,"orbit_dir":1,"easing":"smooth",
   "seconds":seconds,"motion":motion,"speed":speed}
 
 func append():
@@ -41,48 +46,105 @@ func remove():
  shots.remove_at(index)
  index=mini(index,shots.size()-1)
 
-func cue(i):
+func ease_value(t: float, curve: String) -> float:
+ match curve:
+  "linear":return t
+  "ease_in":return t*t
+  "ease_out":return 1.0-(1.0-t)*(1.0-t)
+  _:return smoothstep(0.0,1.0,t)
+
+func cue(i, allow_recover: bool = false):
  if i<0 or i>=shots.size():return false
  var s=shots[i]
- if s.kind!=0 and not rig.valid_unit(s.unit):return false
+ var unit=s.unit
+ var kind=s.kind
+ var target_focus=s.focus
+ var held=false
+ if kind!=0 and not rig.valid_unit(unit):
+  if not allow_recover or recovery_mode=="stop":return false
+  var repl=rig.find_replacement(api,kind,s.focus) if recovery_mode=="recover" else null
+  if repl!=null:
+   unit=repl
+   s.unit=repl
+   recoveries+=1
+  else:
+   held=true
+   recoveries+=1
  index=i
  elapsed=0
  rig.velocity=Vector3.ZERO
- rig.group=s.kind
- rig.subject=s.unit
- rig.focus=s.focus
- rig.framing=s.frame
+ rig._reset_tracking_state()
+ if held:
+  rig.detach_hold(target_focus)
+ else:
+  rig.group=kind
+  rig.subject=unit
+  rig.framing=s.frame
+  if kind!=0:
+   target_focus=unit.global_position+Vector3.UP*rig.HEIGHTS[kind]
+  rig.focus=target_focus
+  rig._target_focus=target_focus
+  rig._sync_heading()
  motion=s.motion
  seconds=s.seconds
  speed=s.speed
- animate(0)
+ _base_yaw=s.yaw
+ if not held and s.frame>=0 and kind!=0:
+  _base_yaw=rig.best_slope_yaw(s.yaw,s.pitch,s.distance,target_focus)
+ rig.yaw=_base_yaw
+ animate(0.0,0.0)
  return true
 
-func animate(t):
+func animate(t, dt: float = 0.0):
+ if index<0 or index>=shots.size():return
  var s=shots[index]
- var ease=smoothstep(0.0,1.0,t)
- rig.distance=s.distance*(1.0-0.29*ease if motion==1 else 1.0)
- rig.yaw=s.yaw+(0.72*ease if motion==2 else 0.0)
+ var clamped=clampf(t,0.0,1.0)
+ var e=ease_value(clamped,s.get("easing","smooth"))
+ var factor=1.0
+ if motion==1:factor=1.0-0.29*e
+ elif motion==3:factor=1.0+0.35*e
+ rig.distance=s.distance*factor
+ if motion==2:
+  rig.yaw=_base_yaw+0.72*float(s.get("orbit_dir",1))*e
  rig.pitch=s.pitch
- rig.lens.fov=s.fov
- rig.advance(0.0,Vector3.ZERO,false)
+ var fov_start=float(s.fov)
+ var fov_finish=float(s.get("fov_end",fov_start))
+ rig.lens.fov=lerpf(fov_start,fov_finish,e)
+ var follow=dt>0.0 and motion!=2 and rig.group!=0
+ rig.advance(dt,Vector3.ZERO,false,follow)
 
 func begin():
+ recoveries=0
  if shots.is_empty():return false
- for s in shots:
-  if s.kind!=0 and not rig.valid_unit(s.unit):return false
- playing=cue(0)
+ if recovery_mode=="stop":
+  for s in shots:
+   if s.kind!=0 and not rig.valid_unit(s.unit):return false
+ playing=cue(0,recovery_mode!="stop")
  return playing
 
 func tick(dt):
  elapsed+=dt
  if elapsed>=seconds:
   if index+1>=shots.size():
-   animate(1.0)
+   animate(1.0,0.0)
    return "done"
-  if not cue(index+1):return "lost"
- if rig.group!=0 and not rig.valid_unit(rig.subject):return "lost"
- animate(elapsed/seconds)
+  if not cue(index+1,recovery_mode!="stop"):return "lost"
+  return "playing"
+ if rig.group!=0 and not rig.valid_unit(rig.subject):
+  if recovery_mode=="stop":return "lost"
+  if recovery_mode=="recover":
+   var repl=rig.find_replacement(api,rig.group,rig.focus)
+   if repl!=null:
+    shots[index].unit=repl
+    recoveries+=1
+    rig.recover_to(repl,rig.group)
+   else:
+    recoveries+=1
+    rig.detach_hold(rig.focus)
+  else:
+   recoveries+=1
+   rig.detach_hold(rig.focus)
+ animate(elapsed/seconds,dt)
  return "playing"
 
 func inventory():
@@ -98,8 +160,15 @@ func plan_info():
  for s in shots:
   var id=""
   if s.kind!=0:id=str(s.unit.get_instance_id()) if rig.valid_unit(s.unit) else "lost"
-  result.append({"kind":KINDS[s.kind],"unit":id,"frame":FRAMES[s.frame] if s.frame>=0 else "custom",
-   "motion":MOVES[s.motion],"seconds":s.seconds,"speed":s.speed,"fov":s.fov})
+  var entry={"kind":KINDS[s.kind],"unit":id,"frame":FRAMES[s.frame] if s.frame>=0 else "custom",
+   "motion":MOVES[s.motion],"seconds":s.seconds,"speed":s.speed,"fov":s.fov}
+  var fov_finish=float(s.get("fov_end",s.fov))
+  var orbit_dir=int(s.get("orbit_dir",1))
+  var easing_name=str(s.get("easing","smooth"))
+  if absf(fov_finish-float(s.fov))>0.01:entry["fov_end"]=fov_finish
+  if orbit_dir!=1:entry["orbit_dir"]=orbit_dir
+  if easing_name!="smooth":entry["easing"]=easing_name
+  result.append(entry)
  return result
 
 func number(v):
@@ -114,7 +183,7 @@ func load_plan(data):
  for item in data:
   if not item is Dictionary:return "invalid_shot"
   for key in item:
-   if not key in ["kind","unit","frame","motion","seconds","speed","fov"]:return "unknown_field"
+   if not key in ["kind","unit","frame","motion","seconds","speed","fov","fov_end","orbit_dir","easing"]:return "unknown_field"
   var k=KINDS.find(item.get("kind"))
   var f=FRAMES.find(item.get("frame"))
   var m=MOVES.find(item.get("motion","hold"))
@@ -122,7 +191,7 @@ func load_plan(data):
   var rate=item.get("speed",1.0)
   if k<0 or f<0 or m<0:return "invalid_preset"
   if not number(length) or length<1 or length>15 or floor(length)!=length:return "invalid_duration"
-  if not number(rate) or not rate in RATES:return "invalid_speed"
+  if not number(rate) or not float(rate) in RATES:return "invalid_speed"
   var unit=null
   var id=item.get("unit","")
   if not id is String or (k==0 and id!=""):return "invalid_id"
@@ -137,9 +206,18 @@ func load_plan(data):
   var offset=preset[0]
   var fov=item.get("fov",preset[1])
   if not number(fov) or fov<20 or fov>85:return "invalid_fov"
-  pending.append({"kind":k,"unit":unit,"focus":origin,"frame":f,
+  var fov_end=item.get("fov_end",fov)
+  if not number(fov_end) or fov_end<20 or fov_end>85:return "invalid_fov"
+  var orbit_dir=item.get("orbit_dir",1)
+  if not number(orbit_dir) or (float(orbit_dir)!=1.0 and float(orbit_dir)!=-1.0):return "invalid_orbit_dir"
+  var easing_name=item.get("easing","smooth")
+  if not easing_name is String or not easing_name in EASINGS:return "invalid_easing"
+  var shot_focus=origin if k==0 else unit.global_position+Vector3.UP*rig.HEIGHTS[k]
+  pending.append({"kind":k,"unit":unit,"focus":shot_focus,"frame":f,
    "yaw":atan2(offset.x,offset.z),"pitch":asin(offset.y/offset.length()),
-   "distance":offset.length(),"fov":float(fov),"seconds":int(length),"speed":float(rate),"motion":m})
+   "distance":offset.length(),"fov":float(fov),"fov_end":float(fov_end),
+   "orbit_dir":int(orbit_dir),"easing":easing_name,
+   "seconds":int(length),"speed":float(rate),"motion":m})
  shots=pending
  cue(0)
  return "ok"

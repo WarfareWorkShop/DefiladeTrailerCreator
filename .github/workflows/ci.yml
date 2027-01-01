@@ -1,0 +1,22 @@
+name: Privacy & Integrity CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Privacy, secrets & mod integrity
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run privacy and integrity checks
+        run: python3 qa/check_repo.py

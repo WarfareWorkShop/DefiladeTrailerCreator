@@ -19,6 +19,11 @@ var distance := 1.0
 var yaw := 0.0
 var pitch := 0.0
 var velocity := Vector3.ZERO
+var _target_focus := Vector3.ZERO
+var _tracked_heading := 0.0
+var _has_heading := false
+var _eye_lift := 0.0
+var _recovery_blend := 0.0
 
 func start(game,original: Camera3D):
  arena=game.get("arena")
@@ -38,42 +43,118 @@ func ground(p: Vector3) -> float:
   if is_finite(y): return y
  return 0.0
 
+func _reset_tracking_state():
+ _has_heading=false
+ _eye_lift=0.0
+ _recovery_blend=0.0
+
+func _unit_heading(u: Node3D) -> float:
+ if not is_instance_valid(u):return NAN
+ var f=-u.global_basis.z
+ var flat=Vector2(f.x,f.z)
+ if flat.length_squared()<=0.0004:return NAN
+ return atan2(flat.x,flat.y)
+
+func _sync_heading():
+ if group==0 or not valid_unit(subject):
+  _has_heading=false
+  return
+ var h=_unit_heading(subject)
+ if is_finite(h):
+  _tracked_heading=h
+  _has_heading=true
+ else:
+  _has_heading=false
+
 func reset(original: Camera3D):
  subject=null
  group=0
  framing=0
  velocity=Vector3.ZERO
+ _reset_tracking_state()
  var dir=-original.global_basis.z.normalized()
  var eye=original.global_position
  focus=eye+dir*clampf((eye.y-ground(eye))/maxf(0.1,-dir.y),5,650)
+ _target_focus=focus
  lens.fov=45
  if original.projection==Camera3D.PROJECTION_ORTHOGONAL:
   eye=focus-dir*maxf(3.0,original.size/(2*tan(deg_to_rad(22.5))))
  _pose(eye-focus)
 
-func _pose(offset: Vector3):
+func _pose(offset: Vector3, update_now: bool = true):
  distance=maxf(0.5,offset.length())
  yaw=atan2(offset.x,offset.z)
  pitch=clampf(asin(clampf(offset.y/distance,-1,1)),-1.51,1.51)
- refresh()
+ if update_now:refresh(0.0)
+
+func sightline_lift(from_pos: Vector3, eye_pos: Vector3) -> float:
+ var req_y=maxf(eye_pos.y,ground(eye_pos)+0.45)
+ for t in [0.25,0.5,0.75]:
+  var p=from_pos.lerp(eye_pos,t)
+  var g=ground(p)+0.25
+  if g>from_pos.y+(req_y-from_pos.y)*t:
+   req_y=maxf(req_y,from_pos.y+(g-from_pos.y)/t)
+ return clampf(req_y-eye_pos.y,0.0,distance*1.5+8.0)
+
+func best_slope_yaw(base_yaw: float, base_pitch: float, dist: float, target_focus: Vector3) -> float:
+ var cp=cos(base_pitch)
+ var sp=sin(base_pitch)
+ var base_eye=target_focus+Vector3(sin(base_yaw)*cp,sp,cos(base_yaw)*cp)*dist
+ var base_lift=sightline_lift(target_focus,base_eye)
+ if base_lift<=0.35:return base_yaw
+ var best_delta=0.0
+ var best_score=base_lift
+ for delta in [PI*0.25,-PI*0.25,PI*0.5,-PI*0.5,PI*0.75,-PI*0.75,PI]:
+  var candidate_yaw=base_yaw+delta
+  var eye=target_focus+Vector3(sin(candidate_yaw)*cp,sp,cos(candidate_yaw)*cp)*dist
+  var score=sightline_lift(target_focus,eye)+0.15*absf(delta)
+  if score<best_score:
+   best_score=score
+   best_delta=delta
+ return base_yaw+best_delta
 
 func frame(index: int):
  framing=index
  velocity=Vector3.ZERO
  var preset=SHOTS[group][index]
  lens.fov=preset[1]
- _pose(preset[0])
+ _pose(preset[0],false)
+ if group!=0:
+  yaw=best_slope_yaw(yaw,pitch,distance,focus)
+ refresh(0.0)
 
 func choose(unit: Node3D,kind: int):
+ var was_free=(group==0)
  subject=unit
  group=kind
  focus=unit.global_position+Vector3.UP*HEIGHTS[kind]
- frame(1 if framing<0 or framing==0 else framing)
+ _target_focus=focus
+ _reset_tracking_state()
+ _sync_heading()
+ frame(1 if was_free or framing<0 else framing)
+
+func recover_to(unit: Node3D,kind: int):
+ subject=unit
+ group=kind
+ _target_focus=unit.global_position+Vector3.UP*HEIGHTS[kind]
+ _sync_heading()
+ _recovery_blend=0.85
 
 func detach():
  subject=null
  group=0
  framing=-1
+ _has_heading=false
+ _recovery_blend=0.0
+
+func detach_hold(at_focus: Vector3):
+ subject=null
+ group=0
+ framing=-1
+ _has_heading=false
+ _recovery_blend=0.0
+ focus=at_focus
+ _target_focus=at_focus
 
 func valid_unit(unit) -> bool:
  if not is_instance_valid(unit) or not unit is Node3D or not unit.is_inside_tree() or unit.is_queued_for_deletion():return false
@@ -96,6 +177,16 @@ func candidates(api,kind: int) -> Array:
   if kind!=1 and kind_of(unit)!=kind:continue
   result.append(unit)
  return result
+
+func find_replacement(api,kind: int,near_pos: Vector3) -> Node3D:
+ var best: Node3D=null
+ var best_d2=INF
+ for u in candidates(api,kind):
+  var d2=u.global_position.distance_squared_to(near_pos)
+  if d2<best_d2:
+   best_d2=d2
+   best=u
+ return best
 
 func pick(api,pixel: Vector2) -> bool:
  var best=null
@@ -122,27 +213,60 @@ func rotate_by(delta: Vector2):
   focus=lens.global_position-Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*distance
  refresh()
 
-func refresh():
+func refresh(dt: float = 0.0):
  var offset=Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*distance
- var eye=focus+offset
+ var raw_eye=focus+offset
+ var target_lift=sightline_lift(focus,raw_eye)
+ if dt<=0.0:_eye_lift=target_lift
+ else:_eye_lift=lerpf(_eye_lift,target_lift,1.0-exp(-8.0*dt))
+ var eye=raw_eye
+ eye.y+=_eye_lift
  eye.y=maxf(ground(eye)+0.4,eye.y)
- if eye.distance_squared_to(focus)>0.001:
-  lens.look_at_from_position(eye,focus,Vector3.UP)
+ var dir=focus-eye
+ if dir.length_squared()>0.001:
+  var up=Vector3.UP
+  if absf(dir.normalized().dot(Vector3.UP))>0.995:
+   up=Vector3(sin(yaw),0.0,cos(yaw))
+   if up.length_squared()<0.001:up=Vector3.FORWARD
+  lens.look_at_from_position(eye,focus,up.normalized())
 
-func advance(dt: float,axis: Vector3,fast: bool):
+func advance(dt: float,axis: Vector3,fast: bool,follow_heading: bool = false):
  if group!=0:
   if not valid_unit(subject):
    detach()
    return false
-  focus=subject.global_position+Vector3.UP*HEIGHTS[group]
+  var goal=subject.global_position+Vector3.UP*HEIGHTS[group]
+  _target_focus=goal
+  if dt<=0.0:
+   focus=goal
+   _recovery_blend=0.0
+   _sync_heading()
+  else:
+   var track_rate=4.5 if _recovery_blend>0.0 else 10.0
+   if _recovery_blend>0.0:_recovery_blend=maxf(0.0,_recovery_blend-dt)
+   focus=focus.lerp(goal,1.0-exp(-track_rate*dt))
+   if follow_heading:
+    var h=_unit_heading(subject)
+    if is_finite(h):
+     if not _has_heading:
+      _tracked_heading=h
+      _has_heading=true
+     else:
+      var prev=_tracked_heading
+      var delta_h=wrapf(h-prev,-PI,PI)
+      if absf(delta_h)>0.002:
+       var step=delta_h*(1.0-exp(-3.5*dt))
+       _tracked_heading=wrapf(prev+step,-PI,PI)
+       yaw+=step
  if not axis.is_zero_approx() and group!=0:detach()
  var direction=Basis(Vector3.UP,yaw)*axis.limit_length()
  var rate=clampf(distance*0.6,3,44)*(3.0 if fast else 1.0)
  velocity=velocity.lerp(direction*rate,1-exp(-14*dt))
  if velocity.length_squared()>0.0001:
   focus+=velocity*dt
+  _target_focus=focus
   framing=-1
- refresh()
+ refresh(dt)
  return true
 
 func display_name(u):

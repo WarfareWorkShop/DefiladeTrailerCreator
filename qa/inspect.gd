@@ -3,6 +3,8 @@ extends Node
 class Actor extends Node3D:
  var team=0
  var dead=false
+ var destroyed=false
+ var bay_hidden=false
  var heli=null
  var hp=10
  var kind="APC"
@@ -12,6 +14,8 @@ var arena
 var online=false
 var lang="es-ES"
 var preference="Auto"
+var recover_pref="Recover"
+var ground_fn: Callable=Callable()
 var soldiers=[]
 var vehicles=[]
 var failed=0
@@ -29,10 +33,12 @@ func get_game_language():return lang
 func get_soldiers():return soldiers
 func get_vehicles():return vehicles
 func get_player_team():return 0
-func ground_y(_p):return 0.0
+func ground_y(p):return ground_fn.call(p) if ground_fn.is_valid() else 0.0
 func register_setting(_key,_spec):pass
-func get_setting(_key,_fallback):return preference
-func set_setting(_key,value):preference=value
+func get_setting(key,_fallback):return recover_pref if key=="recover_lost" else preference
+func set_setting(key,value):
+ if key=="recover_lost":recover_pref=value
+ else:preference=value
 func load_json(file,_fallback):return JSON.parse_string(FileAccess.get_file_as_string("mod/"+file))
 func on(_key,_handler):pass
 func notify(_text,_type="info",_seconds=3):pass
@@ -240,6 +246,275 @@ func _ready():
     check(left.position.x+left.size.x*left.scale.x<strip.position.x and left.position.y+left.size.y*left.scale.y<=visible_size.y and strip.position.y>0,"layout "+str(res)+code+mode)
  editor.ended()
  check(not editor.active and editor.retained.is_empty(),"match end")
+
+ # --- Milestone 0.2 checks ---
+ get_viewport().size=Vector2i(1600,900)
+ soldiers[0].dead=false
+ vehicles[0].dead=false
+ vehicles[1].dead=false
+ vehicles[2].dead=false
+ vehicles[0].global_position=Vector3.ZERO
+ vehicles[0].rotation=Vector3.ZERO
+ vehicles[1].global_position=Vector3(16,0,0)
+ vehicles[1].rotation=Vector3.ZERO
+ vehicles[2].global_position=Vector3(-10,12,0)
+ ground_fn=Callable()
+ recover_pref="Recover"
+ editor.enter()
+ r=editor.rig
+ d=editor.director
+
+ # 1. Framing preservation on unit cycle
+ editor.action("kind2")
+ editor.action("frame0")
+ editor.action("next")
+ check(r.framing==0 and r.subject==vehicles[1],"cycle preserves wide framing")
+ editor.action("prev")
+ check(r.framing==0 and r.subject==vehicles[0],"cycle prev preserves wide framing")
+
+ # 2. Smooth turn tracking (framerate independence 60fps vs 30fps)
+ var final_yaws=[]
+ for fps in [60,30]:
+  vehicles[0].rotation=Vector3.ZERO
+  vehicles[0].global_position=Vector3.ZERO
+  d.recovery_mode="recover"
+  check(d.load_plan([{"kind":"vehicle","unit":str(vehicles[0].get_instance_id()),"frame":"action","motion":"hold","seconds":4,"speed":1}])=="ok","turn plan "+str(fps))
+  d.begin()
+  var yaw0=r.yaw
+  var max_step=0.0
+  var prev_yaw=yaw0
+  var mid_yaw=yaw0
+  var dt_step=1.0/float(fps)
+  for step_i in fps:
+   var frac=float(step_i+1)/float(fps)
+   vehicles[0].rotation.y=lerpf(0.0,PI*0.5,minf(1.0,frac*1.25))
+   d.tick(dt_step)
+   var d_yaw=absf(r.yaw-prev_yaw)
+   if d_yaw>max_step:max_step=d_yaw
+   prev_yaw=r.yaw
+   if step_i==int(fps/2):mid_yaw=r.yaw
+  var moved=absf(r.yaw-yaw0)
+  var mid_moved=absf(mid_yaw-yaw0)
+  check(moved>0.8 and mid_moved>0.05 and mid_moved<moved and max_step<deg_to_rad(15.0),"smooth turn "+str(fps)+"fps moved="+str(moved)+" max="+str(max_step))
+  check(r.lens.global_transform.is_finite(),"turn transform finite "+str(fps))
+  final_yaws.append(r.yaw)
+ check(absf(final_yaws[0]-final_yaws[1])<0.08,"turn tracking fps consistency diff="+str(absf(final_yaws[0]-final_yaws[1])))
+
+ # 3. Slope-aware framing & ridge sightline clearance
+ ground_fn=func(p):
+  var ridge=0.0
+  if p.z>2.0 and p.z<10.0 and absf(p.x)<12.0:
+   ridge=9.0*sin(clampf((p.z-2.0)/8.0,0.0,1.0)*PI)
+  var slope=maxf(0.0,p.z*0.35)
+  return ridge+slope
+ vehicles[0].global_position=Vector3(0,0,0)
+ vehicles[0].rotation=Vector3.ZERO
+ var blocked_eye=Vector3(0,3.5,12)
+ var lift=r.sightline_lift(Vector3(0,1.45,0),blocked_eye)
+ check(lift>2.0,"sightline lift detects ridge lift="+str(lift))
+ var chosen_yaw=r.best_slope_yaw(0.0,0.28,12.0,Vector3(0,1.45,0))
+ check(absf(chosen_yaw)>0.1,"best_slope_yaw avoids uphill ridge yaw="+str(chosen_yaw))
+ r.group=2
+ r.subject=vehicles[0]
+ r.focus=Vector3(0,1.45,0)
+ r.yaw=0.0
+ r.pitch=0.28
+ r.distance=12.0
+ r.refresh(0.0)
+ var eye_pos=r.lens.global_position
+ check(eye_pos.y>=ground_y(eye_pos)+0.39,"lens stays above terrain")
+ var mid_pt=r.focus.lerp(eye_pos,0.5)
+ check(mid_pt.y>=ground_y(mid_pt)-0.05,"midpoint clears ridge")
+ r.pitch=1.505
+ r.refresh(0.0)
+ check(r.lens.global_transform.is_finite(),"near vertical pitch finite")
+ ground_fn=Callable()
+
+ # 4. Extended 0.2.0 JSON plan & validation
+ var ext_res=d.load_plan([
+  {"kind":"vehicle","unit":str(vehicles[0].get_instance_id()),"frame":"action","motion":"pull","seconds":2,"fov":40,"fov_end":25,"easing":"ease_out"},
+  {"kind":"vehicle","unit":str(vehicles[0].get_instance_id()),"frame":"action","motion":"orbit","seconds":2,"orbit_dir":-1,"easing":"linear"}
+ ])
+ check(ext_res=="ok","load extended 0.2.0 plan")
+ var d_start=d.shots[0].distance
+ d.cue(0)
+ d.animate(0.5,0.0)
+ check(r.distance>d_start*1.2,"pull increases distance with ease_out")
+ check(r.lens.fov<32.0 and r.lens.fov>25.0,"fov_end interpolates with ease_out")
+ d.animate(1.0,0.0)
+ check(absf(r.lens.fov-25.0)<0.05,"fov_end reaches target")
+ d.cue(1)
+ var orbit_start=r.yaw
+ d.animate(0.5,0.0)
+ check(r.yaw<orbit_start-0.2,"orbit_dir -1 decreases yaw")
+ check(d.load_plan([{"kind":"free","frame":"wide","fov_end":5}])=="invalid_fov","reject invalid fov_end")
+ check(d.load_plan([{"kind":"free","frame":"wide","orbit_dir":2}])=="invalid_orbit_dir","reject invalid orbit_dir")
+ check(d.load_plan([{"kind":"free","frame":"wide","easing":"bounce"}])=="invalid_easing","reject invalid easing")
+ check(d.load_plan([{"kind":"free","frame":"wide","script":"x"}])=="unknown_field","reject unknown field 0.2")
+
+ # 5. Lost subject recovery (recover -> glide -> hold fallback -> stop mode)
+ vehicles[0].dead=false
+ vehicles[1].dead=false
+ vehicles[0].global_position=Vector3.ZERO
+ vehicles[1].global_position=Vector3(16,0,0)
+ d.recovery_mode="recover"
+ check(d.load_plan([{"kind":"vehicle","unit":str(vehicles[0].get_instance_id()),"frame":"action","motion":"hold","seconds":2,"speed":1}])=="ok","recovery plan")
+ d.begin()
+ var focus_before=r.focus
+ vehicles[0].dead=true
+ var rec_state=d.tick(0.016)
+ check(rec_state=="playing" and d.recoveries==1 and r.subject==vehicles[1],"mid-shot recovery swaps to nearest ally")
+ var gap_moved=r.focus.distance_to(focus_before)
+ check(gap_moved<8.0,"mid-shot recovery glides instead of teleporting moved="+str(gap_moved))
+ vehicles[1].dead=true
+ rec_state=d.tick(0.016)
+ check(rec_state=="playing" and d.recoveries==2 and r.group==0,"no allies left falls back to hold")
+ check(d.tick(2.1)=="done","hold fallback finishes sequence cleanly")
+ editor.stop("done")
+ check(editor.ui.status.text.find("2")>=0,"localized recovery count in status")
+
+ vehicles[0].dead=false
+ d.recovery_mode="stop"
+ check(d.load_plan([{"kind":"vehicle","unit":str(vehicles[0].get_instance_id()),"frame":"action","motion":"hold","seconds":2,"speed":1}])=="ok","stop mode plan")
+ d.begin()
+ vehicles[0].dead=true
+ check(d.tick(0.016)=="lost","stop mode aborts on lost subject")
+ editor.stop("lost")
+ editor.leave()
+
+ # 6. Stability: 15 enter/leave cycles without leaked nodes
+ await get_tree().process_frame
+ await get_tree().process_frame
+ var base_children=get_child_count()
+ var base_ed_children=editor.get_child_count()
+ for cycle_i in 15:
+  editor.enter()
+  editor.action("kind2")
+  editor.action("add")
+  editor.leave()
+ await get_tree().process_frame
+ await get_tree().process_frame
+ check(get_child_count()==base_children,"no leaked lens nodes after 15 cycles "+str(get_child_count())+"/"+str(base_children))
+ check(editor.get_child_count()==base_ed_children,"no leaked UI nodes after 15 cycles "+str(editor.get_child_count())+"/"+str(base_ed_children))
+
+ # 7. Performance micro-benchmark: 300 simulated playback ticks
+ vehicles[0].dead=false
+ vehicles[1].dead=false
+ recover_pref="Recover"
+ editor.enter()
+ r=editor.rig
+ d=editor.director
+ d.load_plan([{"kind":"vehicle","unit":str(vehicles[0].get_instance_id()),"frame":"action","motion":"orbit","seconds":10,"speed":1}])
+ editor.action("play")
+ var t0=Time.get_ticks_usec()
+ for frame_i in 300:
+  editor._process(0.016)
+ var t1=Time.get_ticks_usec()
+ var avg_us=float(t1-t0)/300.0
+ print("PERF tick_us=",String.num(avg_us,1))
+ editor.leave()
+
+ # 8. Pre-release deep validation checks (final-frame yaw, pre-cut recovery origin, easings, 12-shot max, unit filters, display_name, orthogonal reset)
+ soldiers[0].dead=false
+ vehicles[0].dead=false
+ vehicles[1].dead=false
+ vehicles[2].dead=false
+ vehicles[0].global_position=Vector3.ZERO
+ vehicles[0].rotation=Vector3.ZERO
+ vehicles[1].global_position=Vector3(16,0,0)
+ vehicles[2].global_position=Vector3(-10,12,0)
+ recover_pref="Recover"
+ editor.enter()
+ r=editor.rig
+ d=editor.director
+
+ # 8a. Final-frame yaw preservation after turning vehicle in hold shot
+ check(d.load_plan([{"kind":"vehicle","unit":str(vehicles[0].get_instance_id()),"frame":"action","motion":"hold","seconds":2,"speed":1}])=="ok","final yaw plan")
+ d.begin()
+ for step_i in 45:
+  vehicles[0].rotation.y=lerpf(0.0,PI*0.5,minf(1.0,float(step_i+1)/35.0))
+  d.tick(1.0/60.0)
+ var yaw_before_end=r.yaw
+ check(d.tick(2.5)=="done","final yaw shot completes")
+ check(absf(r.yaw-yaw_before_end)<0.05,"final frame preserves tracked yaw diff="+str(absf(r.yaw-yaw_before_end)))
+
+ # 8b. Pre-cut recovery searches near lost unit's real battlefield position
+ vehicles[0].global_position=Vector3(100,0,0)
+ vehicles[1].global_position=Vector3(105,0,0)
+ var far_ally=actor("Centauro",0)
+ far_ally.global_position=Vector3(2,0,0)
+ vehicles.append(far_ally)
+ r.focus=Vector3.ZERO
+ check(d.load_plan([
+  {"kind":"free","frame":"wide","motion":"hold","seconds":1,"speed":1},
+  {"kind":"vehicle","unit":str(vehicles[0].get_instance_id()),"frame":"action","motion":"hold","seconds":1,"speed":1}
+ ])=="ok","pre-cut recovery plan")
+ d.begin()
+ vehicles[0].dead=true
+ check(d.tick(1.05)=="playing","pre-cut advances to shot 2 cleanly")
+ check(d.index==1 and d.recoveries==1 and r.subject==vehicles[1],"pre-cut recovers nearest ally near lost unit")
+ vehicles.erase(far_ally)
+ far_ally.queue_free()
+ vehicles[0].dead=false
+ vehicles[0].global_position=Vector3.ZERO
+ vehicles[1].global_position=Vector3(16,0,0)
+
+ # 8c. All 4 easing curves monotonicity and curvature
+ for curve in ["linear","ease_in","ease_out","smooth"]:
+  var v25=d.ease_value(0.25,curve)
+  var v50=d.ease_value(0.5,curve)
+  var v75=d.ease_value(0.75,curve)
+  check(v25>0.0 and v25<v50 and v50<v75 and v75<1.0,"easing monotonic "+curve)
+ check(d.ease_value(0.5,"ease_in")<d.ease_value(0.5,"linear") and d.ease_value(0.5,"linear")<d.ease_value(0.5,"ease_out"),"easing curvature order")
+
+ # 8d. 12-shot maximum sequence playback
+ var max_plan=[]
+ var moves_all=["hold","push","orbit","pull"]
+ var rates_all=[0.25,0.5,1.0]
+ var kinds_all=["free","infantry","vehicle","air"]
+ for idx in 12:
+  max_plan.append({"kind":kinds_all[idx%4],"frame":["wide","action","close"][idx%3],"motion":moves_all[idx%4],"seconds":1,"speed":rates_all[idx%3]})
+ check(d.load_plan(max_plan)=="ok" and d.shots.size()==12,"load 12-shot max plan")
+ check(d.begin(),"begin 12-shot plan")
+ var max_state="playing"
+ for cut_i in 12:
+  max_state=d.tick(1.05)
+ check(max_state=="done" and d.index==11,"12-shot sequence reaches done cleanly state="+max_state+" idx="+str(d.index))
+
+ # 8e. Unit filtering edge cases (hp=0, destroyed, bay_hidden, Wreck_)
+ var bad_hp=actor("BadHP",0)
+ bad_hp.hp=0
+ check(not r.valid_unit(bad_hp),"reject hp=0")
+ bad_hp.queue_free()
+ var bad_dest=actor("BadDest",0)
+ bad_dest.destroyed=true
+ check(not r.valid_unit(bad_dest),"reject destroyed=true")
+ bad_dest.queue_free()
+ var bad_bay=actor("BadBay",0)
+ bad_bay.bay_hidden=true
+ check(not r.valid_unit(bad_bay),"reject bay_hidden=true")
+ bad_bay.queue_free()
+ var wreck=actor("Wreck_Tank",0)
+ check(not r.valid_unit(wreck),"reject Wreck_ prefix")
+ wreck.queue_free()
+ var meta_unit=actor("FallbackUnit",0)
+ meta_unit.set_meta("es_unit_id","es_leopardo_pesado")
+ check(r.display_name(meta_unit)=="Leopardo Pesado","display_name strips es_ meta prefix got="+r.display_name(meta_unit))
+ meta_unit.remove_meta("es_unit_id")
+ check(r.display_name(meta_unit)=="FallbackUnit","display_name falls back to node name")
+ meta_unit.queue_free()
+
+ # 8f. Orthogonal camera reset produces finite transform
+ var ortho=Camera3D.new()
+ ortho.projection=Camera3D.PROJECTION_ORTHOGONAL
+ ortho.size=40.0
+ add_child(ortho)
+ ortho.look_at_from_position(Vector3(20,30,20),Vector3.ZERO)
+ r.reset(ortho)
+ check(r.lens.global_transform.is_finite() and r.distance>=3.0,"orthogonal camera reset finite")
+ ortho.queue_free()
+ editor.leave()
+
  print("QA ",checks," checks, failures=",failed)
  if failed==0:print("DTC PASS")
  get_tree().quit(failed)

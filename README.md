@@ -6,7 +6,7 @@
 
 Direct a cinematic sequence in a local **Defilade** battle. Follow a squad, orbit a tank or fly the camera over a convoy. Build the sequence by hand, ask an external AI agent to plan it, or switch between both workflows.
 
-**0.1.0 alpha** · English and Spanish · [Player guide / Guía del jugador](mods/defilade_trailer_creator/README.md) · [Report an issue](https://github.com/WarfareWorkShop/DefiladeTrailerCreator/issues)
+**0.2.0 dev** · English and Spanish · [Player guide / Guía del jugador](mods/defilade_trailer_creator/README.md) · [Changelog](CHANGELOG.md) · [Handoff](docs/HANDOFF.md) · [Report an issue](https://github.com/WarfareWorkShop/DefiladeTrailerCreator/issues)
 
 > **Playback advances the live battle.** Replaying a sequence shows what happens next. Use an external recorder to save video. This alpha has no rewind or built-in MP4 export.
 
@@ -31,7 +31,7 @@ Click a friendly unit or browse infantry, vehicles and helicopters. Choose a fra
 | 02 | Tank | Action | Orbit | 0.5× | 5 s |
 | 03 | Tank | Close | Hold | 0.25× | 3 s |
 
-**Hold** follows the subject from a fixed angle. **Push in** moves closer. **Orbit** arcs around the subject. Speed changes the simulation while duration measures real seconds.
+**Hold** follows the subject from a fixed angle with smooth turn tracking. **Push in** moves closer, **Pull out** moves back and **Orbit** arcs around the subject. Speed changes the simulation while duration measures real seconds. Use the F9 **Lost unit** setting (**Recover**, **Hold** or **Stop**) to control what happens if a tracked unit is destroyed.
 
 Select a numbered shot to review it. Use the arrows to reorder shots, **Update** to replace the selected framing and **Delete** to remove a shot. A sequence holds up to 12 shots of 1–15 seconds each. **Play** hides the interface and pauses the battle when the sequence ends.
 
@@ -60,15 +60,15 @@ The mod does not upload files. Check your external agent's data settings before 
 
 The sequence stays in memory during the current match. JSON plans can be reused with updated unit IDs. Replace shots that lose their subject. The camera checks terrain height but can pass through buildings. Online play and manual project saves are unsupported.
 
-The bilingual build passed 65 graphical checks and 60 headless checks with simulated units. The screenshots above show the editor over a frame from the [Spanish Army](https://www.nexusmods.com/defilade/mods/281) trailer. **Live battle validation is pending.** An isolated test ran out of memory while generating the map before the editor opened.
+The `0.2.0` build passed **98 graphical checks** and **93 headless checks** in Godot `4.4.1` (Windows PowerShell `5.1+`) with simulated units, including smooth turn tracking, ridge sightline clearance, lost-unit recovery, extended JSON plans (`pull`, `fov_end`, `orbit_dir`, `easing`), 15 enter/leave leak checks and Unicode paths. The screenshots above show the `0.1.0` editor over a frame from the [Spanish Army](https://www.nexusmods.com/defilade/mods/281) trailer. **Live battle validation is pending.** An isolated earlier test ran out of memory while generating the map before the editor opened.
 
-See [QA instructions and results](docs/QA.md) to reproduce the tests. For bug reports, include game and DefiladeSE versions, active mods, resolution, language, editing mode and steps to reproduce.
+See [QA instructions and results](docs/QA.md), [QA results](docs/QA_RESULTS.md) and [Project state](docs/PROJECT_STATE.md) to reproduce the tests. For bug reports, include game and DefiladeSE versions, active mods, resolution, language, editing mode and steps to reproduce.
 
 ## Proposed roadmap
 
 | Milestone | Goal |
 | --- | --- |
-| 0.2 | Smooth tracking through turns, improve framing on slopes and recover lost subjects |
+| 0.2 | Implemented in simulation (pending live battle validation): smooth tracking through turns, slope/ridge framing, lost-subject recovery, pull-out motion and optional `fov_end`/`orbit_dir`/`easing` |
 | 0.3 | Explore recording, audio synchronization and MP4 export |
 | 0.4 | Define camera paths with position and framing keyframes |
 | 0.5 | Coordinate cuts with battle events such as convoy arrivals and flyovers |
