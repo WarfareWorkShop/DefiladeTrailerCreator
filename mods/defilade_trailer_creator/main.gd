@@ -7,8 +7,15 @@ var rig
 var director
 var ui
 var link
+var recorder
 const OPTIONS=["Auto","English","Español"]
 const RECOVERY_OPTIONS=["Recover","Hold","Stop"]
+const OCCLUSION_OPTIONS=["Off","On"]
+const FPS_OPTIONS=["24","30","60"]
+const HEIGHT_OPTIONS=["Source","1080p","720p"]
+const FORMAT_OPTIONS=["JPG","PNG"]
+var record_armed=false
+var last_take={}
 var locales
 var words
 var preference="Auto"
@@ -30,6 +37,10 @@ func _mod_init(a):
  set_process(false)
  api.register_setting("language",{"type":"choice","label":"Language / Idioma","options":["Auto","Español","English"],"default":"Auto"})
  api.register_setting("recover_lost",{"type":"choice","label":"Lost unit / Unidad perdida","options":RECOVERY_OPTIONS,"default":"Recover"})
+ api.register_setting("avoid_occlusion",{"type":"choice","label":"Avoid buildings / Evitar edificios","options":OCCLUSION_OPTIONS,"default":"Off"})
+ api.register_setting("capture_fps",{"type":"choice","label":"Capture FPS / FPS captura","options":FPS_OPTIONS,"default":"30"})
+ api.register_setting("capture_height",{"type":"choice","label":"Capture size / Tamaño captura","options":HEIGHT_OPTIONS,"default":"1080p"})
+ api.register_setting("capture_format",{"type":"choice","label":"Capture format / Formato captura","options":FORMAT_OPTIONS,"default":"JPG"})
  locales=api.load_json("locales.json",{})
  if not locales is Dictionary or not locales.get("en") is Dictionary or not locales.get("es") is Dictionary:
   set_process_input(false)
@@ -38,7 +49,7 @@ func _mod_init(a):
  language()
  api.on("match_ended",ended)
  api.on("match_started",hint)
- for part in ["rig","director","panel","bridge"]:
+ for part in ["rig","director","panel","bridge","recorder"]:
   modules[part]=api.load_script(part+".gd")
   if modules[part]==null:
    set_process_input(false)
@@ -57,6 +68,9 @@ func recovery_mode():
  if choice in ["recover","hold","stop"]:return choice
  return "recover"
 
+func occlusion_enabled() -> bool:
+ return str(api.get_setting("avoid_occlusion","Off")).strip_edges().to_lower()=="on"
+
 func build_panel():
  ui=modules.panel.new()
  add_child(ui)
@@ -74,8 +88,11 @@ func change_language(option):
  ui.brief.text=old.brief.text
  ui.brief.set_caret_line(old.brief.get_caret_line())
  ui.brief.set_caret_column(old.brief.get_caret_column())
+ ui.file_name.text=old.file_name.text
+ ui.file_name.caret_column=old.file_name.caret_column
  old.queue_free()
  if director!=null:director.recovery_mode=recovery_mode()
+ if rig!=null:rig.avoid_occlusion=occlusion_enabled()
  if was_clean:preview(true)
  if ai:
   ui.buttons.permission.set_pressed_no_signal(link.allow_stills)
@@ -122,10 +139,13 @@ func enter():
   return
  saved={"mask":get_viewport().canvas_cull_mask,"mouse":Input.mouse_mode,"time":Engine.time_scale,"paused":get_tree().paused}
  rig=modules.rig.new()
+ rig.avoid_occlusion=occlusion_enabled()
  rig.start(game,original)
  director=modules.director.new()
  director.setup(rig,api)
  director.recovery_mode=recovery_mode()
+ recorder=modules.recorder.new()
+ record_armed=false
  if game.get_instance_id()!=last_game_id:retained=[]
  last_game_id=game.get_instance_id()
  director.shots=retained
@@ -145,7 +165,9 @@ func leave():
  active=false
  set_process(false)
  if director!=null:retained=director.shots
+ if recorder!=null and recorder.active:last_take=recorder.finish("aborted",director)
  if link!=null:link.close()
+ record_armed=false
  dragging=false
  if is_instance_valid(ui):
   ui.hide()
@@ -161,10 +183,13 @@ func leave():
  director=null
  rig=null
  link=null
+ recorder=null
  ui=null
 
 func preview(on):
- if on:ui.brief.release_focus()
+ if on:
+  ui.brief.release_focus()
+  ui.file_name.release_focus()
  clean=on
  dragging=false
  ui.visible=not on
@@ -176,14 +201,27 @@ func refresh(message=""):
  if note=="":
   note=words.paused if get_tree().paused else words.live
   note+=words.escape
- ui.update_view(director,ai,get_tree().paused,note)
+ ui.update_view(director,ai,get_tree().paused,note,record_armed)
 
-func play():
+func play(record_now: bool = false):
  director.recovery_mode=recovery_mode()
+ rig.avoid_occlusion=occlusion_enabled()
+ var will_record=(record_now or record_armed) and recorder!=null
+ if will_record:
+  recorder.configure(
+   str(api.get_setting("capture_fps","30")),
+   str(api.get_setting("capture_height","1080p")),
+   str(api.get_setting("capture_format","JPG"))
+  )
+  var rec_res=recorder.start(director)
+  if not rec_res.ok:
+   refresh(words.get(rec_res.error,words.record_failed))
+   return false
  if not director.begin():
+  if recorder!=null and recorder.active:last_take=recorder.finish("aborted",director)
   refresh(words.missing)
   return false
- link.report="playing"
+ link.report="recording" if (recorder!=null and recorder.active) else "playing"
  preview(true)
  Engine.time_scale=director.speed
  get_tree().paused=false
@@ -194,11 +232,18 @@ func stop(reason):
  director.playing=false
  get_tree().paused=true
  preview(false)
+ var saved_take={}
+ if recorder!=null and recorder.active:
+  saved_take=recorder.finish(reason,director)
+  last_take=saved_take
+  record_armed=false
  link.report=reason
  if reason=="lost":
   rig.detach()
   refresh(words.lost_review)
  elif reason=="loaded":refresh(words.loaded)
+ elif not saved_take.is_empty() and int(saved_take.get("frames",0))>0:
+  refresh(words.take_saved%int(saved_take.frames))
  elif reason=="done":
   refresh(words.done_recovered%director.recoveries if director.recoveries>0 else words.done)
  else:refresh()
@@ -250,6 +295,7 @@ func action(id):
     return
    ai=true
    get_tree().paused=true
+   ui.file_name.release_focus()
    ui.bridge_info.text=words.enabled
   "share":
    if ui.brief.text.strip_edges().length()>800:
@@ -259,7 +305,9 @@ func action(id):
    ui.brief.release_focus()
    refresh(words.saved)
    return
-  "play":play();return
+  "rec":
+   record_armed=ui.buttons.rec.button_pressed
+  "play":play(record_armed);return
   "prev":cycle(rig.group,-1);return
   "next":cycle(rig.group,1);return
   "reset":rig.reset(original)
@@ -276,6 +324,49 @@ func action(id):
   "remove":d.remove()
   "left":d.reorder(-1)
   "right":d.reorder(1)
+  "file_prev","file_next":
+   ui.file_name.release_focus()
+   var files=d.list_sequences()
+   if files.is_empty():
+    refresh(words.no_saved_sequences)
+    return
+   var cur=d.sanitize_sequence_name(ui.file_name.text)
+   var pos=files.find(cur)
+   var step=-1 if id=="file_prev" else 1
+   var next_idx=posmod(pos+step,files.size()) if pos>=0 else (files.size()-1 if step<0 else 0)
+   var stem=str(files[next_idx])
+   ui.file_name.text=stem
+   refresh("%s.json    %d / %d"%[stem,next_idx+1,files.size()])
+   return
+  "save_seq":
+   ui.file_name.release_focus()
+   var sres=d.save_sequence_file(ui.file_name.text)
+   if sres.ok:
+    ui.file_name.text=sres.name
+    refresh(words.seq_saved%sres.name)
+   else:
+    refresh(words.get(sres.error,words.seq_save_failed))
+   return
+  "load_seq":
+   ui.file_name.release_focus()
+   var target=ui.file_name.text.strip_edges()
+   if target.is_empty():
+    var avail=d.list_sequences()
+    if avail.is_empty():
+     refresh(words.no_saved_sequences)
+     return
+    target=str(avail[0])
+   var lres=d.load_sequence_file(target)
+   if lres.ok:
+    get_tree().paused=true
+    ui.file_name.text=lres.name
+    if int(lres.reassigned)>0:
+     refresh(words.seq_loaded_reassigned%[lres.name,int(lres.reassigned)])
+    else:
+     refresh(words.seq_loaded%lres.name)
+   else:
+    refresh(words.get(lres.error,words.seq_load_failed))
+   return
   _:
    if id.begins_with("kind"):cycle(int(id.right(1)),0);return
    if id.begins_with("frame"):rig.frame(int(id.right(1)))
@@ -295,10 +386,11 @@ func _input(e):
  var key=e is InputEventKey and e.pressed and not e.echo
  var owner=get_viewport().gui_get_focus_owner()
  if owner is LineEdit or owner is TextEdit:
-  if active and owner==ui.brief and key and e.keycode==KEY_ESCAPE:
+  var ours=active and is_instance_valid(ui) and (owner==ui.brief or owner==ui.file_name)
+  if ours and key and e.keycode==KEY_ESCAPE:
    owner.release_focus()
    get_viewport().set_input_as_handled()
-  if not active or owner!=ui.brief:return
+  if not ours:return
   if e is InputEventKey and not (key and e.keycode in [KEY_F9,KEY_F8]):return
  if key and e.keycode==KEY_F8 and e.ctrl_pressed:
   if active:leave()
@@ -347,9 +439,13 @@ func _process(_delta):
  if director.playing:
   var result=director.tick(dt)
   if result!="playing":stop(result)
-  else:Engine.time_scale=director.speed
+  else:
+   Engine.time_scale=director.speed
+   if recorder!=null and recorder.active:recorder.step(dt,self,director)
   return
- var movement=Vector3.ZERO if ai else Vector3(axis(KEY_D,KEY_A),axis(KEY_E,KEY_Q),axis(KEY_S,KEY_W))
+ var focus_owner=get_viewport().gui_get_focus_owner()
+ var typing=is_instance_valid(ui) and (focus_owner==ui.brief or focus_owner==ui.file_name)
+ var movement=Vector3.ZERO if (ai or typing) else Vector3(axis(KEY_D,KEY_A),axis(KEY_E,KEY_Q),axis(KEY_S,KEY_W))
  var changed=rig.group!=0 or rig.framing>=0
  if not rig.advance(minf(dt,0.05),movement,Input.is_key_pressed(KEY_SHIFT)):
   refresh(words.lost_free)

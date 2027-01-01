@@ -13,6 +13,7 @@ var strip
 var manual
 var agent
 var brief
+var file_name
 var status
 var focus_name
 var fov
@@ -109,7 +110,7 @@ func setup(strings,preference):
  var h=row(v)
  caption(h,"DEFILADE",16,GOLD)
  caption(h,"TRAILER CREATOR",16)
- caption(h,"  0.2.0",12,MUTED,true)
+ caption(h,"  0.3.0",12,MUTED,true)
  button(h,"exit","×",34)
  h=row(v)
  caption(h,words.language,14,MUTED,true)
@@ -178,7 +179,8 @@ func setup(strings,preference):
  h=row(v)
  caption(h,words.sequence,14,GOLD)
  summary=caption(h,"",14,TEXT,true)
- button(h,"play",words.play,146,false,true)
+ button(h,"rec",words.rec,76,true)
+ button(h,"play",words.play,126,false,true)
  h=row(v)
  for i in 12:button(h,"cut"+str(i),"%02d"%(i+1),0,true)
  h=row(v)
@@ -187,6 +189,24 @@ func setup(strings,preference):
  button(h,"right","›",32)
  button(h,"replace",words.update_shot,88)
  button(h,"remove",words.delete_shot,65)
+ h=row(v)
+ button(h,"file_prev","‹",32)
+ file_name=LineEdit.new()
+ file_name.placeholder_text=words.seq_placeholder
+ file_name.max_length=48
+ file_name.custom_minimum_size=Vector2(120,34)
+ file_name.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+ file_name.add_theme_font_size_override("font_size",14)
+ file_name.add_theme_color_override("font_color",TEXT)
+ file_name.add_theme_color_override("font_placeholder_color",MUTED)
+ file_name.add_theme_stylebox_override("normal",skin(Color("#263440"),5,8))
+ file_name.add_theme_stylebox_override("focus",skin(Color("#304250"),5,8))
+ file_name.add_theme_stylebox_override("read_only",skin(Color("#1b2731"),5,8))
+ file_name.text_submitted.connect(func(_t):file_name.release_focus())
+ h.add_child(file_name)
+ button(h,"file_next","›",32)
+ button(h,"save_seq",words.save_seq,94)
+ button(h,"load_seq",words.load_seq,94)
  mark(self)
  left.minimum_size_changed.connect(layout,CONNECT_DEFERRED)
  strip.minimum_size_changed.connect(layout,CONNECT_DEFERRED)
@@ -212,7 +232,7 @@ func contains(point):
 func select(prefix,count,choice):
  for i in count:buttons[prefix+str(i)].set_pressed_no_signal(i==choice)
 
-func update_view(d,ai,paused,note):
+func update_view(d,ai,paused,note,rec_armed=false):
  var r=d.rig
  manual.visible=not ai
  agent.visible=ai
@@ -242,7 +262,14 @@ func update_view(d,ai,paused,note):
  buttons.right.disabled=ai or idx<0 or idx>=d.shots.size()-1
  buttons.replace.disabled=ai or idx<0
  buttons.remove.disabled=ai or idx<0
+ buttons.rec.disabled=ai or idx<0
+ buttons.rec.set_pressed_no_signal(rec_armed)
  buttons.play.disabled=idx<0
+ file_name.editable=not ai
+ buttons.file_prev.disabled=ai
+ buttons.file_next.disabled=ai
+ buttons.save_seq.disabled=ai or d.shots.is_empty()
+ buttons.load_seq.disabled=ai
  if idx<0:details.text=words.first_shot
  else:
   var s=d.shots[idx]

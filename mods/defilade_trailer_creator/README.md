@@ -1,6 +1,6 @@
-# Defilade Trailer Creator · 0.2.0
+# Defilade Trailer Creator · 0.3.0
 
-A Warfare WorkShop toolkit for directing cinematic shots in local **Defilade** skirmishes. Compose a sequence yourself, ask an external AI agent to direct it, or combine both workflows. The in-game interface supports **English** and **Spanish** (`Auto`, `EN`, `ES`).
+A Warfare WorkShop toolkit for directing and capturing cinematic shots in local **Defilade** skirmishes. Compose a sequence manually, ask an external AI agent to direct it, or combine both workflows. The in-game interface supports **English** and **Spanish** (`Auto`, `EN`, `ES`).
 
 ## Your first shot
 
@@ -8,18 +8,16 @@ A Warfare WorkShop toolkit for directing cinematic shots in local **Defilade** s
 2. During a running battle, press **Ctrl + F8** to open the editor and pause. Under **Language**, select **Auto**, **EN** or **ES**. Auto follows the game language and falls back to English. Your selection is saved in F9. Switching languages keeps your sequence, draft and agent connection.
 3. In **Manual**, click a friendly unit or use the categories and arrows. Choose Wide, Action or Close. Combine the framing with Hold, Push in, Orbit or Pull out. Hold follows the unit smoothly through turns. Configure **Lost unit** in F9 (**Recover**, **Hold** or **Stop**) if a subject is destroyed mid-take.
 4. Choose the speed and duration, press **Add shot** and repeat. Speed controls the simulation. Four seconds at `0.5×` show about two seconds of battle. Each shot lasts 1–15 seconds.
-5. Select a numbered shot to recall it. Use the sequence arrows to reorder shots, **Update** to replace the selected shot with the current view and **Delete** to remove it. A sequence holds up to 12 shots.
-6. **Play** hides the panels and advances the live battle. Playback pauses at the end or when you press Esc. Playing again shows what happens next. The battle cannot rewind.
+5. Select a numbered shot to recall it. Use the sequence arrows to reorder shots, **Update** to replace the selected shot with the current view and **Delete** to remove it. A sequence holds up to 12 shots. Use the bottom row (`‹`, name, `›`, **Save**, **Load**) to save or reload local JSON sequences (including custom poses and audio plans) under `user://defilade_trailer_creator/sequences/`.
+6. **Play** hides the panels and advances the live battle. Toggle **Rec** before **Play** to capture frame sequences and cue sheets (`frames.ffconcat`, `take.json`, `markers.csv`, `markers.srt`) using F9 capture settings (`24/30/60` FPS, `Source/1080p/720p`, `JPG/PNG`). Run [Export.ps1](Export.ps1) (or `Director.ps1 export`) with local FFmpeg to encode an MP4 with optional music and timed audio cues. Playback pauses at the end or when you press Esc.
 
 ## AI direction
 
-Open **AI agent** and write a brief. Try “Give me 12 seconds. Open with the infantry, orbit the Leopard and finish on a close-up of the turret.” Press **Save brief for the agent**. You can also give the agent directions in chat.
+Open **AI agent** and write a brief. Press **Save brief for the agent**, then open the project or installed mod directory in an agent with PowerShell access and ask it to follow [AGENTS.md](AGENTS.md). It uses [Director.ps1](Director.ps1). No API key is required in Defilade, and the mod does not upload files.
 
-Open the project or the installed mod directory with an agent that can use PowerShell. Ask it to follow [AGENTS.md](AGENTS.md) and direct the sequence saved in the game. It uses [Director.ps1](Director.ps1). No key is required in Defilade. The mod does not include an AI model or launch one when you save the brief.
+An agent can inspect the brief, units and shots, load a complete JSON sequence (with optional `audio` section), preview opt-in stills, play, record, stop, and invoke local FFmpeg export. Switch back to **Manual** to disconnect.
 
-This mode opens a local mailbox. An agent can read the brief, check units and shots, load a complete sequence, play it or stop it. **Allow test stills** is off by default. When enabled, each preview request replaces the last temporary image of the paused game. Switch back to **Manual** to disconnect and edit the sequence. The mod does not upload files.
-
-The tool follows the editor language. Use `-Language en` or `-Language es` to change messages for a single command. Use `help` for syntax. Unit labels come from the game or its mods. Commands and JSON field names stay the same in both languages.
+The tool follows the editor language. Use `-Language en` or `-Language es` to override messages for a single command. Commands and JSON keys remain identical in both languages.
 
 ## Controls
 
@@ -36,8 +34,8 @@ The tool follows the editor language. Use `-Language en` or `-Language es` to ch
 
 ## Scope
 
-The framing presets build on the Spanish Army trailer shoot. The mod works with existing friendly units; scripts used to spawn troops for that shoot, video, music, and game assets are excluded from distribution.
+The framing presets build on the Spanish Army trailer shoot. The mod works with existing friendly units; spawning scripts, video, music, and game assets are excluded from distribution.
 
-The sequence stays in memory during the same match. Keep JSON plans to reuse the design. Unit IDs are match-specific. This version does not support MP4 export, audio editing, manual project saves, or online play. Use an external recorder for video. The camera checks terrain height and ridge sightlines but can pass through buildings and scenery.
+Sequences stay in memory during the current match and can be saved or reloaded as JSON files directly from the sequence strip (or via `Director.ps1`). The camera checks terrain height and ridge sightlines by default, and F9 **Avoid buildings** enables opt-in raycast occlusion against static buildings and props. Online play and battle rewind are unsupported.
 
 See the [agent instructions](AGENTS.md) and [sample plan](example.json).

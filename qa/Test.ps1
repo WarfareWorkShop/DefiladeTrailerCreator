@@ -1,6 +1,7 @@
 ﻿param(
     [Parameter(Mandatory)][string]$Godot,
     [string]$Background,
+    [string]$Ffmpeg,
     [switch]$NoCopyDocs
 )
 $ErrorActionPreference='Stop'
@@ -61,6 +62,9 @@ try {
     '{"shots":[{"kind":"vehicle","frame":"action","motion":"pull","seconds":2,"fov":40,"fov_end":26,"easing":"ease_out"}]}' | Set-Content "$work/plan prueba áéíóú.json" -Encoding utf8
     $oneShot = & $tool plan "$work/plan prueba áéíóú.json" -Mailbox $box | ConvertFrom-Json
     if ($oneShot.shots.Count -ne 1 -or $oneShot.shots[0].motion -ne 'pull' -or $oneShot.shots[0].fov_end -ne 26 -or $oneShot.shots[0].easing -ne 'ease_out') {throw 'Bad 1-shot unicode/extended plan'}
+    '{"shots":[{"kind":"vehicle","frame":"action","motion":"hold","seconds":2}],"audio":{"music":"theme.wav","music_volume":0.8,"fade_in":0.2,"fade_out":0.4,"cues":[{"time":0.5,"label":"Contact","volume":1.0}]}}' | Set-Content "$work/audio-plan.json" -Encoding utf8
+    $audioLoaded = & $tool plan "$work/audio-plan.json" -Mailbox $box | ConvertFrom-Json
+    if (!$audioLoaded.has_audio) {throw 'Audio plan not registered'}
     $loaded = & $tool plan "$work/plan.json" -Mailbox $box | ConvertFrom-Json
     if ($loaded.shots.Count -ne 2) {throw 'Bad plan restore'}
     '{"shots":{"kind":"free","frame":"wide"}}' | Set-Content "$work/nonarray.json" -Encoding utf8
@@ -83,6 +87,8 @@ try {
     } else {
         try { & $tool preview 1 -Mailbox $box; throw 'Unexpected access' }
         catch { if ($_.Exception.Message -notlike '*stills_disabled*') { throw } }
+        try { & $tool record -Mailbox $box; throw 'Unexpected headless record' }
+        catch { if ($_.Exception.Message -notlike '*no_renderer*') { throw } }
     }
     $playing = & $tool play -Mailbox $box | ConvertFrom-Json
     if (!$playing.playing) {throw 'Did not play'}
@@ -98,6 +104,38 @@ try {
 $exitCode = $run.ExitCode
 if ($null -eq $exitCode) { $run.Refresh(); $exitCode = $run.ExitCode }
 if ($exitCode -ne 0 -or !(Select-String -Path "$work/qa.out" -SimpleMatch 'DTC PASS') -or (Select-String -Path "$work/qa.err" -Pattern 'ERROR')) { throw "QA failed (exit=$exitCode)" }
+if ($Background -and $Ffmpeg) {
+    $takeDirFile = Join-Path $work 'take_dir.txt'
+    if (!(Test-Path -LiteralPath $takeDirFile)) { throw 'Missing recorded take_dir.txt' }
+    $takeDir = (Get-Content -LiteralPath $takeDirFile -Raw).Trim()
+    $exportTool = Join-Path $work 'mod\Export.ps1'
+    $musicWav = Join-Path $work 'music.wav'
+    $cueWav = Join-Path $work 'cue.wav'
+    & $Ffmpeg -hide_banner -loglevel error -y -f lavfi -i 'sine=frequency=220:duration=2' -c:a pcm_s16le $musicWav
+    & $Ffmpeg -hide_banner -loglevel error -y -f lavfi -i 'sine=frequency=660:duration=0.4' -c:a pcm_s16le $cueWav
+    $manifestFile = Join-Path $takeDir 'take.json'
+    $manifestObj = Get-Content -LiteralPath $manifestFile -Raw -Encoding UTF8 | ConvertFrom-Json
+    $manifestObj.audio = @{
+        music = $musicWav
+        music_volume = 0.6
+        fade_in = 0.1
+        fade_out = 0.2
+        cues = @(@{ time = 0.1; label = 'Radio'; file = $cueWav; volume = 0.9 })
+    }
+    [IO.File]::WriteAllText($manifestFile, ($manifestObj | ConvertTo-Json -Depth 10), [Text.UTF8Encoding]::new($false))
+    $outMp4 = Join-Path $work 'tráiler español prueba.mp4'
+    $exportedJson = & $exportTool -TakeDir $takeDir -Output $outMp4 -Ffmpeg $Ffmpeg -Resolution 720p -Language es
+    $exported = $exportedJson | ConvertFrom-Json
+    Write-Host "EXPORT_E2E: $exportedJson"
+    if (!$exported.ok -or !$exported.has_audio -or !$exported.video_codec -or !$exported.audio_codec -or !(Test-Path -LiteralPath $outMp4)) {
+        throw 'Export E2E validation failed'
+    }
+    try { & $exportTool -TakeDir $takeDir -Output $outMp4 -Ffmpeg $Ffmpeg -Language en; throw 'Unexpected overwrite' }
+    catch { if ($_.Exception.Message -ne $catalog.en.cli_export_exists) { throw } }
+    try { & $exportTool -TakeDir $takeDir -Output (Join-Path $work 'no.mp4') -Ffmpeg (Join-Path $work 'missing_ffmpeg.exe') -Language en; throw 'Unexpected missing ffmpeg' }
+    catch { if ($_.Exception.Message -ne $catalog.en.cli_export_missing_ffmpeg) { throw } }
+    Write-Host 'EXPORT_QA=PASS'
+}
 if ($Background -and !$NoCopyDocs) {
     foreach ($image in 'manual.jpg','agent.jpg','manual_en.jpg','agent_en.jpg') {Copy-Item "$work/$image" -Destination "$root/docs/$image" -Force}
 }

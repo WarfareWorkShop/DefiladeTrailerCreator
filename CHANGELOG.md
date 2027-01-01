@@ -1,29 +1,31 @@
 # Changelog
 
+## 0.3.0 — 2027-01-01 (`v0.3.0`)
+
+### Added
+- **Asynchronous frame capture (`recorder.gd`)**: bounded queue (`MAX_QUEUE = 8`) with background worker thread (`Thread` + `Mutex` + `Semaphore`), F9 settings (`capture_fps`: `24/30/60`, `capture_height`: `Source/1080p/720p`, `capture_format`: `JPG/PNG`), and even-dimension scaling.
+- **NLE cue sheets and audio sync**: each recorded take writes `frames.ffconcat` (repeating the final frame per FFmpeg concat specification), `take.json`, `markers.csv` (RFC 4180), and `markers.srt`.
+- **Optional backward-compatible audio plan (`director.gd`)**: atomic validation of top-level `audio` (`music`, `music_volume`, `music_offset`, `fade_in`, `fade_out`, and up to 32 timed `cues`).
+- **Local FFmpeg MP4 export (`Export.ps1`)**: auto-detects `libx264`, `h264_nvenc` (with automatic software fallback), `libopenh264`, and `mpeg4`; supports `source`/`720p`/`1080p`/`1440p`/`4k`, mixes music and delayed cues (`adelay`/`afade`/`amix`), refuses overwrites unless `-Force` is passed, handles Unicode paths with spaces, and verifies outputs via `ffprobe`.
+- **Manual JSON save/load from panel (`director.gd`, `panel.gd`, `main.gd`)**: inline sequence-strip row (`‹`, name field, `›`, `Save`/`Guardar`, `Load`/`Cargar`) saving and loading sequences under `user://defilade_trailer_creator/sequences/*.json`, preserving custom poses (`frame: "custom"`) and optional `audio` plans, supporting Unicode filenames, sanitizing paths, reassigning missing units (or falling back to free shots), and guarding keyboard focus against camera drift.
+- **Opt-in building/prop occlusion raycast (`rig.gd`, `main.gd`)**: F9 setting **Avoid buildings / Evitar edificios** (`Off`/`On`, default `Off`) raycasts static/animatable/CSG colliders between focus and lens, caches and ignores the subject's own colliders, passes through non-structure bodies (such as passing units), pulls in quickly, and eases back out smoothly.
+- **UI & AI bridge integration**: `● Rec` / `● Grabar` toggle in the sequence strip (bilingual EN/ES mod UI), `record` and `export` commands in `Director.ps1` / `bridge.gd`, and `response.json` metadata (`recording`, `has_audio`, `last_take`).
+- **Expanded QA suite**: `154` headless checks and `165` graphical checks in Godot `4.4.1`, plus prior real FFmpeg/`ffprobe` E2E MP4 export verification (`h264` + `aac`, mixed music + delayed cue, Unicode output filename).
+
+### Fixed
+- Replaced unsupported GDScript format specifier `%.2gx` with `String.num(..., 2)` in `recorder.gd`.
+- Reset `playing = false` and `recoveries = 0` inside `director.load_plan()`.
+- Added `'720p'` to `-Resolution` `ValidateSet` in `Export.ps1`.
+- Removed duplicate Spanish `0.3.0` changelog section to match the English-only repository documentation policy (ADR-007).
+
+### Validation notes
+- Verified in Godot `4.4.1` (simulated API and units): `154/154` headless (`PERF tick_us=21.0`) and `165/165` graphical (`PERF tick_us=24.3`), `0` stderr errors. Prior `0.3.0` capture/export E2E with real FFmpeg/`ffprobe` passed (`EXPORT_QA=PASS`).
+- **Pending**: live skirmish validation in **Defilade + DefiladeSE**.
+
 ## 0.2.0 — 2026-12-31 (`v0.2.0`)
 
 ### Added
-- **Smooth turn tracking**: framerate-independent exponential smoothing (`1 - exp(-k * dt)`) in `rig.gd`.
-- **Slope & ridge framing**: `sightline_lift()` and `best_slope_yaw()` keep the lens above terrain and avoid uphill ridge occlusion without altering flat-ground framing.
-- **Lost-subject recovery**: new F9 `recover_lost` setting (`Recover`, `Hold`, `Stop`) in `main.gd`, swapping smoothly to the nearest ally of the same class (`find_replacement`), falling back to holding the last position when none remain, or aborting strictly in `Stop` mode.
-- **Pull-out motion** (`pull` / `Pull out` / `Alejar` in the bilingual mod UI) and optional backward-compatible JSON fields: `fov_end` (`20–85°`), `orbit_dir` (`1` or `-1`), and `easing` (`smooth`, `linear`, `ease_in`, `ease_out`).
-- **Non-breaking `response.json` metadata**: `recoveries`, `recovery_mode`, and `camera` (`fov`, `distance`).
-- **Expanded QA suite**: `114` headless checks and `119` graphical checks (`qa/inspect.gd` and `qa/Test.ps1`), covering 30/60 FPS turn tracking, final-frame yaw preservation, slope/ridge clearance, mid-shot and pre-cut recovery, all 4 easing curves, 12-shot maximum sequences, unit filters (`hp=0`, `destroyed`, `bay_hidden`, `Wreck_`), `display_name`, orthogonal camera reset, 15 enter/leave leak cycles, `_process` micro-benchmark, 1-shot PowerShell 5.1 serialization, Unicode paths with spaces, invalid non-array/13-shot rejection, stale `request.json` cleanup, and missing session handling.
-- **Privacy & integrity CI**: GitHub Actions workflow (`.github/workflows/ci.yml`) running `qa/check_repo.py` on every push and pull request.
-- **English continuity documentation** under `docs/`.
-
-### Fixed
-- **Wide framing preservation** when cycling units in `rig.gd`.
-- **Final-frame yaw preservation & pre-cut recovery focus** in `director.gd` (`cue()` initializes `rig.yaw = _base_yaw`, `animate()` preserves tracked yaw at `dt == 0`, `tick()` returns `"playing"` on clean cuts, and `load_plan()` stores the unit's battlefield position).
-- **F9 `recover_lost` refresh** in `main.gd` `play()`.
-- **Windows PowerShell 5.1 compatibility** in `qa/Test.ps1` (`APPDATA`/`LOCALAPPDATA` isolation, `$run.Handle` caching, `-NoCopyDocs`) and `Director.ps1` (1-shot array serialization, stale `request.json` cleanup, null-safe `$meta`).
-- **Lifecycle null guards** in `main.gd` (`leave()`, `blocked()`, preserving clean view across language switches).
-- **Windows mailbox reliability** in `bridge.gd` (atomic rename retry with direct-write fallback, `.tmp` cleanup, `is_instance_valid(host.ui)` guard after `await`).
-- **Numeric comparisons** in `director.gd` (`float(rate) in RATES`, `float(orbit_dir)`, bounds guard in `animate()`).
-
-### Validation notes
-- Verified in Godot `4.4.1` (simulated API and units): `114/114` headless and `119/119` graphical, `0` failures, `0` stderr errors.
-- **Pending**: live skirmish validation in **Defilade 0.1.283 + DefiladeSE 1.3.2**.
+- Smooth framerate-independent turn tracking (`rig.gd`), slope/ridge sightline framing (`sightline_lift`, `best_slope_yaw`), configurable lost-subject recovery (`Recover`/`Hold`/`Stop` in F9), `pull` motion, optional `fov_end`/`orbit_dir`/`easing` JSON fields, Windows PowerShell 5.1+ compatibility, lifecycle/mailbox hardening, privacy/integrity CI, and English continuity docs.
 
 ## 0.1.0 — 2026-12-30 (`6f04176`)
 

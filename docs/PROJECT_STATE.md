@@ -1,34 +1,24 @@
 # Defilade Trailer Creator — Project State
 
-- **Current version**: `0.2.0` (on `main`, tagged `v0.2.0`, based on `0.1.0 alpha` @ `6f04176`).
+- **Current version**: `0.3.0` (`main` / `v0.3.0`).
 - **Repository**: `https://github.com/WarfareWorkShop/DefiladeTrailerCreator`
 - **Author**: Warfare WorkShop (special thanks to P3LAY for DefiladeSE).
 - **License**: MIT.
 - **Mod UI languages**: English (`en`) and Spanish (`es`) with verified key parity and `Auto` / `EN` / `ES` selection.
 - **Repository documentation language**: English only.
-- **Scope**: General-purpose cinematic direction toolkit for single-process local **Defilade** skirmishes (requires DefiladeSE; **Spanish Army is optional**).
+- **Scope**: General-purpose cinematic direction and capture toolkit for single-process local **Defilade** skirmishes (requires DefiladeSE; **Spanish Army is optional**).
 
 ## Verified status
 
-- **Implemented and verified in Godot `4.4.1` (simulated API and units)**:
-  - Framerate-independent smooth turn tracking (`rig.gd`).
-  - Ridge sightline clearance and slope-aware azimuth selection (`sightline_lift`, `best_slope_yaw`).
-  - Configurable lost-subject recovery (`Recover` / `Hold` / `Stop` via F9 `recover_lost`) with smooth glide and hold fallback when no allies remain.
-  - Framing preservation (`Wide`) when cycling units.
-  - `pull` motion (`Pull out` / `Alejar`), `fov_end`, `orbit_dir` (`1` / `-1`), and `easing` (`smooth`, `linear`, `ease_in`, `ease_out`).
-  - Lifecycle hardening (`main.gd`), atomic mailbox retry/fallback (`bridge.gd`), Windows PowerShell 5.1+ compatibility (`Director.ps1`, `qa/Test.ps1`), and privacy/integrity CI (`.github/workflows/ci.yml` + `qa/check_repo.py`).
-  - Expanded QA suite: **114 headless checks** and **119 graphical checks** (`failures=0`, 0 stderr errors).
+- **Implemented and verified in Godot `4.4.1` + real FFmpeg/`ffprobe`**:
+  - `0.2.0` camera suite: smooth turn tracking, slope/ridge framing (`sightline_lift`, `best_slope_yaw`), lost-subject recovery (`Recover`/`Hold`/`Stop`), `Wide` preservation on cycle, `pull`, `fov_end`, `orbit_dir`, `easing`, Windows PowerShell 5.1+ compatibility, and privacy/integrity CI.
+  - `0.3.0` capture & export pipeline: asynchronous frame capture (`recorder.gd`), NLE cue sheets (`frames.ffconcat`, `take.json`, `markers.csv`, `markers.srt`), optional backward-compatible `audio` plan (`director.gd`), `● Rec` / `● Grabar` UI toggle, `record` and `export` commands (`Director.ps1` + `Export.ps1`), and verified MP4 output (`h264` + `aac`, mixed music + delayed cue, Unicode filename).
+  - `0.3.x` P1 additions: manual JSON save/load directly from the sequence strip (`user://defilade_trailer_creator/sequences/*.json`) and opt-in F9 building/prop occlusion raycast (`avoid_occlusion`).
+  - QA suite: **154 headless checks** (`PERF tick_us=21.0`), **165 graphical checks** (`PERF tick_us=24.3`), `failures=0`, 0 stderr errors (plus prior **`EXPORT_QA=PASS`** with real FFmpeg/`ffprobe`).
 - **Pending live validation**:
-  - Live skirmish testing in **Defilade 0.1.283 + DefiladeSE 1.3.2**. See [QA_RESULTS.md](QA_RESULTS.md) and [HANDOFF.md](HANDOFF.md).
-
-## Running tests (Windows PowerShell 5.1+)
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\qa\Test.ps1 -Godot 'C:\Tools\Godot.exe'
-powershell -ExecutionPolicy Bypass -File .\qa\Test.ps1 -Godot 'C:\Tools\Godot.exe' -Background .\docs\manual.jpg -NoCopyDocs
-```
+  - Live skirmish testing in **Defilade `0.1.283` + DefiladeSE `1.3.2`**.
 
 ## Next objective
 
-1. Validate `0.2.0` in a live local skirmish (Defilade + DefiladeSE, with and without Spanish Army) using [TEST_PLAN.md](TEST_PLAN.md).
-2. Progress milestone **0.3** (frame capture, audio cue sync, and local FFmpeg MP4 export).
+1. Validate `0.3.0` in a live local skirmish (Defilade + DefiladeSE, with and without Spanish Army) using [TEST_PLAN.md](TEST_PLAN.md).
+2. Advance to milestone **0.4** (free camera keyframes and Catmull-Rom / Bézier splines).
