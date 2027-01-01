@@ -1,6 +1,6 @@
 # Defilade Trailer Creator — Project State
 
-- **Current version**: `0.3.0` (on local branch `dev/0.3.0-capture-export`, branched from `main` @ `3976584` / `v0.2.0`).
+- **Current version**: `0.3.0` (`main` / `v0.3.0`).
 - **Repository**: `https://github.com/WarfareWorkShop/DefiladeTrailerCreator`
 - **Author**: Warfare WorkShop (special thanks to P3LAY for DefiladeSE).
 - **License**: MIT.
@@ -13,7 +13,8 @@
 - **Implemented and verified in Godot `4.4.1` + real FFmpeg/`ffprobe`**:
   - `0.2.0` camera suite: smooth turn tracking, slope/ridge framing (`sightline_lift`, `best_slope_yaw`), lost-subject recovery (`Recover`/`Hold`/`Stop`), `Wide` preservation on cycle, `pull`, `fov_end`, `orbit_dir`, `easing`, Windows PowerShell 5.1+ compatibility, and privacy/integrity CI.
   - `0.3.0` capture & export pipeline: asynchronous frame capture (`recorder.gd`), NLE cue sheets (`frames.ffconcat`, `take.json`, `markers.csv`, `markers.srt`), optional backward-compatible `audio` plan (`director.gd`), `● Rec` / `● Grabar` UI toggle, `record` and `export` commands (`Director.ps1` + `Export.ps1`), and verified MP4 output (`h264` + `aac`, mixed music + delayed cue, Unicode filename).
-  - QA suite: **128 headless checks**, **139 graphical checks**, and **`EXPORT_QA=PASS`** (`failures=0`, 0 stderr errors).
+  - `0.3.x` P1 additions: manual JSON save/load directly from the sequence strip (`user://defilade_trailer_creator/sequences/*.json`) and opt-in F9 building/prop occlusion raycast (`avoid_occlusion`).
+  - QA suite: **154 headless checks** (`PERF tick_us=21.0`), **165 graphical checks** (`PERF tick_us=24.3`), `failures=0`, 0 stderr errors (plus prior **`EXPORT_QA=PASS`** with real FFmpeg/`ffprobe`).
 - **Pending live validation**:
   - Live skirmish testing in **Defilade `0.1.283` + DefiladeSE `1.3.2`**.
 

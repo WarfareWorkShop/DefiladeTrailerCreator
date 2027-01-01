@@ -15,6 +15,7 @@ var online=false
 var lang="es-ES"
 var preference="Auto"
 var recover_pref="Recover"
+var avoid_occlusion_pref="Off"
 var capture_fps="30"
 var capture_height="1080p"
 var capture_format="JPG"
@@ -41,6 +42,7 @@ func register_setting(_key,_spec):pass
 func get_setting(key,_fallback):
  match key:
   "recover_lost":return recover_pref
+  "avoid_occlusion":return avoid_occlusion_pref
   "capture_fps":return capture_fps
   "capture_height":return capture_height
   "capture_format":return capture_format
@@ -48,6 +50,7 @@ func get_setting(key,_fallback):
 func set_setting(key,value):
  match key:
   "recover_lost":recover_pref=value
+  "avoid_occlusion":avoid_occlusion_pref=value
   "capture_fps":capture_fps=value
   "capture_height":capture_height=value
   "capture_format":capture_format=value
@@ -574,6 +577,165 @@ func _ready():
   check(int(editor.last_take.get("write_errors",1))==0,"zero frame write errors")
   check(FileAccess.file_exists(str(editor.last_take.take_dir).path_join("frames.ffconcat")),"real take ffconcat exists")
   FileAccess.open("take_dir.txt",FileAccess.WRITE).store_string(str(editor.last_take.take_dir))
+
+ # 10. Manual JSON save/load checks (F-15)
+ editor.stop("ready")
+ editor.refresh()
+ await get_tree().process_frame
+ r=editor.rig
+ d=editor.director
+ check(d.sanitize_sequence_name("../bad:name?.json")=="bad_name","sanitize strips traversal and invalid chars")
+ check(d.sanitize_sequence_name("   . .  ")=="","sanitize rejects dots-only name")
+ soldiers[0].dead=false
+ vehicles[0].dead=false
+ vehicles[1].dead=false
+ vehicles[0].global_position=Vector3.ZERO
+ vehicles[1].global_position=Vector3(16,0,0)
+ editor.action("kind0")
+ r.focus=Vector3(4,1.5,-3)
+ r.yaw=0.62
+ r.pitch=-0.22
+ r.distance=18.0
+ r.framing=-1
+ r.lens.fov=36.0
+ editor.action("motion0")
+ d.shots=[]
+ d.index=-1
+ editor.action("add")
+ editor.action("kind2")
+ editor.action("frame1")
+ editor.action("motion2")
+ editor.action("add")
+ d.audio_plan={"music":"theme.wav","music_volume":0.7,"fade_in":0.2,"fade_out":0.3,"cues":[{"time":0.5,"label":"Cue1","volume":1.0}]}
+ editor.ui.file_name.text="Misión 01"
+ editor.action("save_seq")
+ check(d.list_sequences().has("Misión 01"),"save_seq creates Unicode json file")
+ check(editor.ui.status.text.find("Misión 01.json")>=0,"save_seq status shows filename")
+ editor.ui.file_name.grab_focus()
+ await get_tree().process_frame
+ var focus_before_type=r.focus
+ editor._process(0.016)
+ check(r.focus.distance_to(focus_before_type)<0.001,"file_name focus blocks camera drift")
+ key(KEY_ESCAPE)
+ await get_tree().process_frame
+ check(get_viewport().gui_get_focus_owner()!=editor.ui.file_name,"Escape releases file_name focus")
+ editor.action("en")
+ check(editor.ui.file_name.text=="Misión 01","language switch preserves file_name text")
+ editor.action("es")
+ d.shots=[]
+ d.index=-1
+ d.audio_plan={}
+ editor.ui.file_name.text=""
+ editor.action("file_next")
+ check(editor.ui.file_name.text=="Misión 01","file_next cycles to saved sequence")
+ editor.action("load_seq")
+ check(d.shots.size()==2 and d.shots[0].frame==-1,"load_seq restores custom shot frame")
+ check(absf(d.shots[0].yaw-0.62)<0.001 and absf(d.shots[0].fov-36.0)<0.01 and d.shots[0].focus.distance_to(Vector3(4,1.5,-3))<0.01,"load_seq restores custom pose and focus")
+ check(d.shots[1].motion==2 and d.shots[1].unit==vehicles[0],"load_seq restores vehicle shot and unit")
+ check(d.audio_plan.has("music") and d.audio_plan.cues.size()==1,"load_seq restores audio_plan")
+ vehicles[0].dead=true
+ editor.action("load_seq")
+ check(d.shots[1].unit==vehicles[1] and editor.ui.status.text.find("1")>=0,"load_seq reassigns missing unit to live ally")
+ vehicles[1].dead=true
+ editor.action("load_seq")
+ check(d.shots[1].kind==0 and editor.ui.status.text.find("1")>=0,"load_seq falls back to free shot when no allies left")
+ vehicles[0].dead=false
+ vehicles[1].dead=false
+ var seq_dir=ProjectSettings.globalize_path(d.SEQUENCES_DIR)
+ FileAccess.open(seq_dir.path_join("plain_example.json"),FileAccess.WRITE).store_string('{"shots":[{"kind":"vehicle","frame":"wide","motion":"push","seconds":3}]}')
+ editor.ui.file_name.text="plain_example"
+ editor.action("load_seq")
+ check(d.shots.size()==1 and d.shots[0].kind==2 and d.shots[0].motion==1,"load_seq accepts plain example.json format")
+ FileAccess.open(seq_dir.path_join("broken.json"),FileAccess.WRITE).store_string("{not valid json")
+ editor.ui.file_name.text="broken"
+ editor.action("load_seq")
+ check(d.shots.size()==1 and d.shots[0].kind==2,"load_seq rejects malformed json atomically")
+ var thirteen_seq=[]
+ for idx in 13:thirteen_seq.append({"kind":"free","frame":"wide","seconds":1})
+ FileAccess.open(seq_dir.path_join("too_many.json"),FileAccess.WRITE).store_string(JSON.stringify({"shots":thirteen_seq}))
+ editor.ui.file_name.text="too_many"
+ editor.action("load_seq")
+ check(d.shots.size()==1 and editor.ui.status.text==editor.words.expected_1_to_12_shots,"load_seq rejects 13-shot file atomically")
+
+ # 11. Opt-in building/prop occlusion raycast checks (F-14)
+ get_tree().paused=false
+ var wall=StaticBody3D.new()
+ wall.name="TestBuildingWall"
+ var wall_shape=CollisionShape3D.new()
+ var wall_box=BoxShape3D.new()
+ wall_box.size=Vector3(20,12,1)
+ wall_shape.shape=wall_box
+ wall.add_child(wall_shape)
+ wall.position=Vector3(0,5,6)
+ add_child(wall)
+ await get_tree().physics_frame
+ await get_tree().physics_frame
+ vehicles[0].global_position=Vector3.ZERO
+ vehicles[0].rotation=Vector3.ZERO
+ r.subject=vehicles[0]
+ r.group=2
+ r.focus=Vector3(0,1.45,0)
+ r.yaw=0.0
+ r.pitch=0.18
+ r.distance=12.0
+ r.avoid_occlusion=false
+ avoid_occlusion_pref="Off"
+ r.refresh(0.0)
+ check(r.occlusion_distance(r.focus,r.lens.global_position)<0.0,"occlusion disabled by default")
+ check(r.lens.global_position.z>10.0,"camera remains behind wall when opt-in is off")
+ avoid_occlusion_pref="On"
+ r.avoid_occlusion=true
+ var hit_d=r.occlusion_distance(r.focus,Vector3(0,3.6,11.8))
+ check(hit_d>4.5 and hit_d<6.5,"occlusion detects building wall dist="+str(hit_d))
+ r.refresh(0.0)
+ check(r.lens.global_position.z<5.6 and r.lens.global_transform.is_finite(),"occlusion pulls camera in front of wall z="+str(r.lens.global_position.z))
+ var own_col=StaticBody3D.new()
+ var own_shape=CollisionShape3D.new()
+ var own_box=BoxShape3D.new()
+ own_box.size=Vector3(3,3,3)
+ own_shape.shape=own_box
+ own_col.add_child(own_shape)
+ vehicles[0].add_child(own_col)
+ r._subject_rids_for=0
+ wall.position=Vector3(0,5,40)
+ await get_tree().physics_frame
+ await get_tree().physics_frame
+ check(r.occlusion_distance(r.focus,Vector3(0,3.6,11.8))<0.0,"subject own collider is ignored")
+ own_col.queue_free()
+ r._subject_rids_for=0
+ var passer=CharacterBody3D.new()
+ var passer_shape=CollisionShape3D.new()
+ var passer_box=BoxShape3D.new()
+ passer_box.size=Vector3(2,2,2)
+ passer_shape.shape=passer_box
+ passer.add_child(passer_shape)
+ passer.position=Vector3(0,2.2,4.0)
+ add_child(passer)
+ await get_tree().physics_frame
+ await get_tree().physics_frame
+ check(r.occlusion_distance(r.focus,Vector3(0,3.6,11.8))<0.0,"non-structure CharacterBody3D is ignored")
+ wall.position=Vector3(0,5,7.0)
+ await get_tree().physics_frame
+ await get_tree().physics_frame
+ var behind_d=r.occlusion_distance(r.focus,Vector3(0,3.6,11.8))
+ check(behind_d>5.5 and behind_d<7.5,"structure behind unit is detected on 2nd ray iteration dist="+str(behind_d))
+ passer.queue_free()
+ wall.position=Vector3(0,5,6.0)
+ await get_tree().physics_frame
+ await get_tree().physics_frame
+ r.refresh(0.0)
+ var pulled_frac=r._occlusion_frac
+ wall.queue_free()
+ await get_tree().physics_frame
+ await get_tree().physics_frame
+ r.refresh(0.016)
+ check(r._occlusion_frac>pulled_frac and r._occlusion_frac<0.95,"occlusion eases out smoothly frac="+str(r._occlusion_frac))
+ for ease_i in 90:
+  r.refresh(0.016)
+ check(r.lens.global_position.z>11.0,"camera returns near full distance after wall clears z="+str(r.lens.global_position.z))
+ avoid_occlusion_pref="Off"
+ r.avoid_occlusion=false
+ get_tree().paused=true
  editor.leave()
 
  print("QA ",checks," checks, failures=",failed)

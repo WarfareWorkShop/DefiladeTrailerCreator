@@ -6,7 +6,7 @@
 
 Direct a cinematic sequence in a local **Defilade** battle. Follow a squad, orbit a tank or fly the camera over a convoy. Build the sequence by hand, ask an external AI agent to plan it, or switch between both workflows.
 
-**0.3.0 dev** · English and Spanish · [Player guide](mods/defilade_trailer_creator/README.md) · [Changelog](CHANGELOG.md) · [Handoff](docs/HANDOFF.md) · [Report an issue](https://github.com/WarfareWorkShop/DefiladeTrailerCreator/issues)
+**0.3.0** · English and Spanish · [Player guide](mods/defilade_trailer_creator/README.md) · [Changelog](CHANGELOG.md) · [Handoff](docs/HANDOFF.md) · [Report an issue](https://github.com/WarfareWorkShop/DefiladeTrailerCreator/issues)
 
 > **Playback advances the live battle.** Replaying a sequence shows what happens next. In `0.3.0`, arm **Rec** to save frame sequences plus NLE cue sheets (`frames.ffconcat`, `take.json`, `markers.csv`, `markers.srt`), then run `Export.ps1` with local FFmpeg to produce an MP4 with optional music and timed audio cues.
 
@@ -33,7 +33,7 @@ Click a friendly unit or browse infantry, vehicles and helicopters. Choose a fra
 
 **Hold** follows the subject from a fixed angle with smooth turn tracking. **Push in** moves closer, **Pull out** moves back and **Orbit** arcs around the subject. Speed changes the simulation while duration measures real seconds. Use the F9 **Lost unit** setting (**Recover**, **Hold** or **Stop**) to control what happens if a tracked unit is destroyed.
 
-Select a numbered shot to review it. Use the arrows to reorder shots, **Update** to replace the selected framing and **Delete** to remove a shot. A sequence holds up to 12 shots of 1–15 seconds each. **Play** hides the interface and pauses the battle when the sequence ends.
+Select a numbered shot to review it. Use the arrows to reorder shots, **Update** to replace the selected framing and **Delete** to remove a shot. Use the bottom row (`‹`, name, `›`, **Save**, **Load**) to save or reload local JSON sequences under `user://defilade_trailer_creator/sequences/`. A sequence holds up to 12 shots of 1–15 seconds each. **Play** hides the interface and pauses the battle when the sequence ends.
 
 | Control | Action |
 | --- | --- |
@@ -58,9 +58,9 @@ The mod does not upload files. Check your external agent's data settings before 
 
 ## Alpha status and testing
 
-The sequence stays in memory during the current match. JSON plans can be reused with updated unit IDs. Replace shots that lose their subject. The camera checks terrain height but can pass through buildings. Online play and manual project saves are unsupported.
+Sequences stay in memory during the current match and can be saved or loaded as JSON files directly from the sequence strip (preserving custom poses and optional audio plans). Replace shots that lose their subject or rely on F9 lost-unit recovery. The camera checks terrain height by default and supports opt-in building/prop occlusion via F9 **Avoid buildings**. Online play is unsupported.
 
-The `0.3.0` build passed **139 graphical checks** and **128 headless checks** in Godot `4.4.1` (Windows PowerShell `5.1+`) with simulated units, including background frame capture, NLE/FFmpeg cue sheets (`ffconcat`, `CSV`, `SRT`), audio plan validation, real **FFmpeg + `ffprobe`** MP4 export (`h264` + `aac`, mixed music + timed cue, Unicode output filename), smooth turn tracking, ridge sightline clearance, lost-unit recovery and extended JSON plans. **Live battle validation is pending.**
+The `0.3.0` build passed **165 graphical checks** and **154 headless checks** in Godot `4.4.1` (Windows PowerShell `5.1+`) with simulated units, including background frame capture, NLE/FFmpeg cue sheets (`ffconcat`, `CSV`, `SRT`), audio plan validation, manual JSON save/load, opt-in building/prop occlusion raycast, smooth turn tracking, ridge sightline clearance, lost-unit recovery, and extended JSON plans. The capture/export pipeline also passed prior real **FFmpeg + `ffprobe`** MP4 export E2E (`h264` + `aac`, mixed music + timed cue, Unicode output filename). **Live battle validation is pending.**
 
 See [QA instructions and results](docs/QA.md), [QA results](docs/QA_RESULTS.md) and [Project state](docs/PROJECT_STATE.md) to reproduce the tests. For bug reports, include game and DefiladeSE versions, active mods, resolution, language, editing mode and steps to reproduce.
 

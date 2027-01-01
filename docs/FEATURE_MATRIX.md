@@ -17,8 +17,8 @@ Status based on code audit, Godot `4.4.1` execution (simulated API and units), a
 | F-11 | Local AI mailbox and `Director.ps1` (`record`, `export`, PS `5.1+`) | `WORKING_VERIFIED` (sim) | `bridge.gd`, `Director.ps1` | E2E tested incl. 1-shot plan, Unicode paths, stale request cleanup. |
 | F-12 | Opt-in `preview.jpg` test stills | `WORKING_VERIFIED` (sim) | `bridge.gd` | Tested in graphical Godot `4.4.1` (pending live 3D scene). |
 | F-13 | Bilingual EN/ES mod UI (`Auto`/`EN`/`ES`) with key parity | `WORKING_VERIFIED` (sim) | `locales.json`, `panel.gd`, `main.gd` | Verified across `1280×720`, `1920×1080`, `2560×1080`, `3840×2160`. |
-| F-14 | Building / 3D prop occlusion detection | `PLANNED` | `rig.gd` | Currently checks terrain height (`ground_y`) only. |
-| F-15 | In-UI manual project save/load | `PLANNED` | `panel.gd`, `director.gd` | Currently in-memory or JSON via `Director.ps1`. |
+| F-14 | Building / 3D prop occlusion detection (opt-in F9) | `WORKING_VERIFIED` (sim) | `rig.gd`, `main.gd` | Opt-in `avoid_occlusion` (`Off`/`On`) raycasts `StaticBody3D`/`AnimatableBody3D`/`CSGShape3D`, ignores subject and non-structure units, and eases pull-in/out; pending live map collider check. |
+| F-15 | In-UI manual project save/load | `WORKING_VERIFIED` (sim) | `director.gd`, `panel.gd`, `main.gd` | Inline `‹ [name] › Save Load` strip row saves/loads `user://defilade_trailer_creator/sequences/*.json` with custom pose, audio plan, Unicode names, and unit reassignment/fallback. |
 | F-16 | Async frame capture and NLE cue sheets (`ffconcat`, `CSV`, `SRT`, `take.json`) | `WORKING_VERIFIED` (sim) | `recorder.gd`, `main.gd`, `panel.gd`, `bridge.gd` | Verified in graphical Godot `4.4.1` with `● Rec` and `write_errors=0`. |
 | F-16b | Optional audio plan and FFmpeg/`ffprobe` MP4 export | `WORKING_VERIFIED` (E2E) | `director.gd`, `Export.ps1`, `Director.ps1` | `EXPORT_QA=PASS`: `h264` + `aac`, music + delayed cue, Unicode output. |
 | F-17 | Free camera keyframes / splines | `PLANNED` | — | Milestone `0.4`. |

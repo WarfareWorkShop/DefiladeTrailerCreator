@@ -9,6 +9,8 @@ const SHOTS = [
  [[Vector3(10,8,-20),35],[Vector3(18,3,-19),32],[Vector3(12,2,8),31]]
 ]
 const HEIGHTS = [0.0,1.1,1.45,1.2]
+const OCCLUSION_MARGIN = 0.55
+const MIN_OCCLUSION_DIST = 1.6
 var lens: Camera3D
 var arena
 var subject: Node3D
@@ -19,11 +21,16 @@ var distance := 1.0
 var yaw := 0.0
 var pitch := 0.0
 var velocity := Vector3.ZERO
+var avoid_occlusion := false
 var _target_focus := Vector3.ZERO
 var _tracked_heading := 0.0
 var _has_heading := false
 var _eye_lift := 0.0
 var _recovery_blend := 0.0
+var _occlusion_frac := 1.0
+var _ray_query: PhysicsRayQueryParameters3D
+var _subject_rids := []
+var _subject_rids_for := 0
 
 func start(game,original: Camera3D):
  arena=game.get("arena")
@@ -47,6 +54,7 @@ func _reset_tracking_state():
  _has_heading=false
  _eye_lift=0.0
  _recovery_blend=0.0
+ _occlusion_frac=1.0
 
 func _unit_heading(u: Node3D) -> float:
  if not is_instance_valid(u):return NAN
@@ -213,6 +221,70 @@ func rotate_by(delta: Vector2):
   focus=lens.global_position-Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*distance
  refresh()
 
+func _collect_rids(node: Node, out: Array):
+ if node==null or out.size()>=16:return
+ if node is CollisionObject3D:
+  var rid: RID=node.get_rid()
+  if rid.is_valid() and not out.has(rid):
+   out.append(rid)
+ for child in node.get_children():
+  if out.size()>=16:break
+  _collect_rids(child,out)
+
+func _ensure_subject_rids():
+ if not is_instance_valid(subject):
+  if _subject_rids_for!=0:
+   _subject_rids=[]
+   _subject_rids_for=0
+  return
+ var sid=subject.get_instance_id()
+ if sid==_subject_rids_for:return
+ _subject_rids=[]
+ _subject_rids_for=sid
+ _collect_rids(subject,_subject_rids)
+ var parent=subject.get_parent()
+ if parent is CollisionObject3D and _subject_rids.size()<16:
+  var prid: RID=parent.get_rid()
+  if prid.is_valid() and not _subject_rids.has(prid):
+   _subject_rids.append(prid)
+
+func _is_structure_collider(collider) -> bool:
+ if not is_instance_valid(collider) or collider==subject:return false
+ if collider.get("team")!=null:return false
+ return collider is StaticBody3D or collider is AnimatableBody3D or collider is CSGShape3D
+
+func occlusion_distance(from_pos: Vector3, eye_pos: Vector3) -> float:
+ if not avoid_occlusion or not is_instance_valid(lens) or not lens.is_inside_tree():return -1.0
+ if from_pos.distance_to(eye_pos)<=MIN_OCCLUSION_DIST:return -1.0
+ var world=lens.get_world_3d()
+ if world==null:return -1.0
+ var space=world.direct_space_state
+ if space==null:return -1.0
+ if _ray_query==null:
+  _ray_query=PhysicsRayQueryParameters3D.new()
+  _ray_query.collide_with_areas=false
+  _ray_query.collide_with_bodies=true
+  _ray_query.hit_from_inside=false
+  _ray_query.hit_back_faces=false
+ _ensure_subject_rids()
+ var exclude: Array[RID]=[]
+ for rid in _subject_rids:exclude.append(rid)
+ _ray_query.from=from_pos
+ _ray_query.to=eye_pos
+ for attempt in 2:
+  _ray_query.exclude=exclude
+  var hit=space.intersect_ray(_ray_query)
+  if hit.is_empty():return -1.0
+  var collider=hit.get("collider")
+  if _is_structure_collider(collider):
+   return from_pos.distance_to(hit.get("position",eye_pos))
+  var hrid=hit.get("rid")
+  if hrid is RID and hrid.is_valid() and not exclude.has(hrid):
+   exclude.append(hrid)
+  else:
+   return -1.0
+ return -1.0
+
 func refresh(dt: float = 0.0):
  var offset=Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*distance
  var raw_eye=focus+offset
@@ -222,6 +294,24 @@ func refresh(dt: float = 0.0):
  var eye=raw_eye
  eye.y+=_eye_lift
  eye.y=maxf(ground(eye)+0.4,eye.y)
+ if avoid_occlusion:
+  var total_dist=focus.distance_to(eye)
+  var target_frac=1.0
+  if total_dist>MIN_OCCLUSION_DIST:
+   var hit_dist=occlusion_distance(focus,eye)
+   if hit_dist>=0.0:
+    var safe_dist=clampf(hit_dist-OCCLUSION_MARGIN,minf(total_dist,MIN_OCCLUSION_DIST),total_dist)
+    target_frac=clampf(safe_dist/total_dist,0.05,1.0)
+  if dt<=0.0:
+   _occlusion_frac=target_frac
+  else:
+   var rate=18.0 if target_frac<_occlusion_frac else 5.0
+   _occlusion_frac=lerpf(_occlusion_frac,target_frac,1.0-exp(-rate*dt))
+  if _occlusion_frac<0.999:
+   eye=focus.lerp(eye,_occlusion_frac)
+   eye.y=maxf(ground(eye)+0.4,eye.y)
+ else:
+  _occlusion_frac=1.0
  var dir=focus-eye
  if dir.length_squared()>0.001:
   var up=Vector3.UP

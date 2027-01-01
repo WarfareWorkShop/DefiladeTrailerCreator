@@ -8,7 +8,7 @@ A Warfare WorkShop toolkit for directing and capturing cinematic shots in local 
 2. During a running battle, press **Ctrl + F8** to open the editor and pause. Under **Language**, select **Auto**, **EN** or **ES**. Auto follows the game language and falls back to English. Your selection is saved in F9. Switching languages keeps your sequence, draft and agent connection.
 3. In **Manual**, click a friendly unit or use the categories and arrows. Choose Wide, Action or Close. Combine the framing with Hold, Push in, Orbit or Pull out. Hold follows the unit smoothly through turns. Configure **Lost unit** in F9 (**Recover**, **Hold** or **Stop**) if a subject is destroyed mid-take.
 4. Choose the speed and duration, press **Add shot** and repeat. Speed controls the simulation. Four seconds at `0.5×` show about two seconds of battle. Each shot lasts 1–15 seconds.
-5. Select a numbered shot to recall it. Use the sequence arrows to reorder shots, **Update** to replace the selected shot with the current view and **Delete** to remove it. A sequence holds up to 12 shots.
+5. Select a numbered shot to recall it. Use the sequence arrows to reorder shots, **Update** to replace the selected shot with the current view and **Delete** to remove it. A sequence holds up to 12 shots. Use the bottom row (`‹`, name, `›`, **Save**, **Load**) to save or reload local JSON sequences (including custom poses and audio plans) under `user://defilade_trailer_creator/sequences/`.
 6. **Play** hides the panels and advances the live battle. Toggle **Rec** before **Play** to capture frame sequences and cue sheets (`frames.ffconcat`, `take.json`, `markers.csv`, `markers.srt`) using F9 capture settings (`24/30/60` FPS, `Source/1080p/720p`, `JPG/PNG`). Run [Export.ps1](Export.ps1) (or `Director.ps1 export`) with local FFmpeg to encode an MP4 with optional music and timed audio cues. Playback pauses at the end or when you press Esc.
 
 ## AI direction
@@ -36,6 +36,6 @@ The tool follows the editor language. Use `-Language en` or `-Language es` to ov
 
 The framing presets build on the Spanish Army trailer shoot. The mod works with existing friendly units; spawning scripts, video, music, and game assets are excluded from distribution.
 
-Sequences stay in memory during the current match. Save JSON plans to reuse shot designs. The camera checks terrain height and ridge sightlines but can pass through buildings and scenery. Online play and battle rewind are unsupported.
+Sequences stay in memory during the current match and can be saved or reloaded as JSON files directly from the sequence strip (or via `Director.ps1`). The camera checks terrain height and ridge sightlines by default, and F9 **Avoid buildings** enables opt-in raycast occlusion against static buildings and props. Online play and battle rewind are unsupported.
 
 See the [agent instructions](AGENTS.md) and [sample plan](example.json).

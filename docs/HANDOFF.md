@@ -4,11 +4,11 @@ Continuity document for any contributor or agent resuming work on this repositor
 
 ## Current state
 
-- **Active branch**: `dev/0.3.0-capture-export` (branched from `main` @ `3976584` / `v0.2.0`, local commit not yet merged/pushed).
+- **Active branch**: `main` (release `v0.3.0`).
 - **Mod version**: `0.3.0`.
 - **Documentation policy**: All GitHub repository docs and release notes are **English only**. The mod interface (`locales.json`, panel, CLI messages) remains bilingual **EN/ES**.
 - **Privacy & integrity CI**: `.github/workflows/ci.yml` runs `python3 qa/check_repo.py` on every push and pull request.
-- **Last completed task**: `0.3.0` capture/audio/export pipeline implemented, E2E verified with Godot `4.4.1` + real FFmpeg/`ffprobe`, and repository documentation converted to English-only.
+- **Last completed task**: `0.3.x` P1 features implemented (manual JSON save/load from panel + opt-in F9 building/prop occlusion raycast), QA expanded and passing in Godot `4.4.1`, and `0.3.0` repository docs cleaned to English-only.
 
 ## Exact commands
 
@@ -21,8 +21,9 @@ powershell -ExecutionPolicy Bypass -File .\qa\Test.ps1 -Godot 'C:\Tools\Godot.ex
 
 ## Latest verified results
 
-- **Headless `0.3.0`**: `QA 128 checks, failures=0, DTC PASS`, `PERF tick_us=26.0`, exit `0` (`9 585 ms`).
-- **Graphical `0.3.0` + FFmpeg/`ffprobe` E2E**: `QA 139 checks, failures=0, DTC PASS`, `PERF tick_us=22.3`, `EXPORT_QA=PASS` (`h264` + `aac`, `1280×720`, music + cue, Unicode output), exit `0` (`15 576 ms`).
+- **Headless `0.3.0` + P1 features**: `QA 154 checks, failures=0, DTC PASS`, `PERF tick_us=21.0`, exit `0`.
+- **Graphical `0.3.0` + P1 features**: `QA 165 checks, failures=0, DTC PASS`, `PERF tick_us=24.3`, exit `0` (`strip` size `546×196 px`, all 4 resolutions EN/ES OK).
+- **Prior FFmpeg/`ffprobe` E2E (`0.3.0`)**: `EXPORT_QA=PASS` (`h264` + `aac`, `1280×720`, music + cue, Unicode output).
 - **Not yet run**: Live skirmish validation in **Defilade `0.1.283` + DefiladeSE `1.3.2`**.
 
 ## Guardrails
@@ -35,4 +36,4 @@ powershell -ExecutionPolicy Bypass -File .\qa\Test.ps1 -Godot 'C:\Tools\Godot.ex
 ## Next concrete action
 
 1. Validate `0.3.0` in a live **Defilade + DefiladeSE** skirmish using [TEST_PLAN.md](TEST_PLAN.md).
-2. Rebase/merge `dev/0.3.0-capture-export` onto `main` when approved, and begin milestone `0.4` (keyframes and splines).
+2. Begin milestone `0.4` (free camera keyframes and Catmull-Rom / Bézier splines).

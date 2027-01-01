@@ -11,10 +11,12 @@ Execution environment: Windows (Windows PowerShell `5.1`), Godot `4.4.1-stable` 
 | Pre-release `0.2.0` | `0.2.0` | Graphical | 119 | 0 | 0 | 0 | 15 583 ms | `PASS` |
 | Milestone `0.3.0` (capture + cue sheets + audio plan) | `0.3.0` | Headless | **128** | **0** | **0** | **0** | **9 585 ms** | **`PASS`** |
 | Milestone `0.3.0` (real capture + FFmpeg/`ffprobe` MP4) | `0.3.0` | Graphical + FFmpeg | **139** | **0** | **0** | **0** | **15 576 ms** | **`PASS`** |
+| `0.3.x` P1 (manual JSON save/load + opt-in occlusion) | `0.3.0` | Headless | **154** | **0** | **0** | **0** | — | **`PASS`** |
+| `0.3.x` P1 (manual JSON save/load + opt-in occlusion) | `0.3.0` | Graphical | **165** | **0** | **0** | **0** | — | **`PASS`** |
 
 ## Visual verification (`0.3.0`)
 
-- `● Rec` / `● Grabar` and `▶ Play` / `▶ Reproducir` fit cleanly inside the `546 × 152 px` sequence strip with zero clipping across all four tested resolutions (`1280×720`, `1920×1080`, `2560×1080`, `3840×2160`) in both EN and ES.
+- `● Rec` / `● Grabar`, `▶ Play` / `▶ Reproducir`, and the inline JSON save/load row (`‹`, name input, `›`, `Save`/`Guardar`, `Load`/`Cargar`) fit cleanly inside the `546 × 196 px` sequence strip with zero clipping across all four tested resolutions (`1280×720`, `1920×1080`, `2560×1080`, `3840×2160`) in both EN and ES.
 - Header version displays `0.3.0`.
 - Real FFmpeg E2E output verified via `ffprobe`: `h264` + `aac`, `1280×720`, `30 fps`, mixed music + delayed cue, Unicode filename, overwrite protection, and missing-FFmpeg error handling.
 
