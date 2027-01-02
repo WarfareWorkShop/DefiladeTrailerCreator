@@ -71,7 +71,7 @@ See [QA instructions and results](docs/QA.md), [QA results](docs/QA_RESULTS.md) 
 | 0.2 | Implemented in simulation (pending live battle validation): smooth tracking through turns, slope/ridge framing, lost-subject recovery, pull-out motion and optional `fov_end`/`orbit_dir`/`easing` |
 | 0.3 | Released as `v0.3.0` (pending live battle validation): background frame capture, NLE cue sheets (`ffconcat`, `CSV`, `SRT`), audio cue/music sync, `Export.ps1` MP4 export, manual JSON save/load, and opt-in building/prop occlusion |
 | 0.4 | Released as `v0.4.0` (pending live battle validation): camera keyframes (`2–8` per shot) and splines (`Catmull-Rom`, `Bézier`, `Linear`) with per-keyframe speed and FOV |
-| 0.5 | Merged on `main` (pending release & live battle validation): battle-event director coordinating cuts and reactive overlays for firing, destruction, arrivals, and flyovers with hysteresis |
+| 0.5 | Released as `v0.5.0` (pending live battle validation): battle-event director coordinating cuts and reactive overlays for firing, destruction, arrivals, and flyovers with hysteresis |
 
 Priorities may change with testing and community feedback. No release dates are confirmed.
 

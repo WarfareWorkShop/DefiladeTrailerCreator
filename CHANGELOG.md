@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0 — 2027-01-02 (`main`)
+## 0.5.0 — 2027-01-02 (`v0.5.0`)
 
 ### Added
 - **Battle-event detector (`events.gd`)**: throttled (`0.1 s`) state-diff observer detecting `firing` (firing flags or ammo delta), `destruction` (friendly or nearby enemy loss/removal), `arrival` (newly spawned friendly unit or moving 2+ vehicle convoy), and `flyover` (fast friendly helicopter near focus). Includes priority queue (`destruction: 100`, `firing: 80`, `flyover: 70`, `arrival: 60`), per-type/per-unit cooldowns, `1.8 s` TTL expiry, `min_hold` hysteresis, and priority preemption (`+20` margin after `0.75 s`).

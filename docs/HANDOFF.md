@@ -4,7 +4,7 @@ Continuity document for any contributor or agent resuming work on this repositor
 
 ## Current state
 
-- **Active branch**: `main` (`0.5.0`).
+- **Active branch**: `main` (release `v0.5.0`).
 - **Mod version**: `0.5.0`.
 - **Documentation policy**: All GitHub repository docs and release notes are **English only**. The mod interface (`locales.json`, panel, CLI messages) remains bilingual **EN/ES**.
 - **Privacy & integrity CI**: `.github/workflows/ci.yml` runs `python3 qa/check_repo.py` on every push and pull request.
@@ -35,5 +35,4 @@ powershell -ExecutionPolicy Bypass -File .\qa\Test.ps1 -Godot 'C:\Tools\Godot.ex
 
 ## Next concrete action
 
-1. Push, tag, and publish `v0.5.0` when approved.
-2. Validate `0.5.0` in a live **Defilade + DefiladeSE** skirmish using [TEST_PLAN.md](TEST_PLAN.md).
+1. Validate `0.5.0` in a live **Defilade + DefiladeSE** skirmish using [TEST_PLAN.md](TEST_PLAN.md).
