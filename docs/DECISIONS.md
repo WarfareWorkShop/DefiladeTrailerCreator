@@ -65,3 +65,9 @@
 - **Context**: Milestone `0.4` needs continuous multi-keyframe camera paths for both free-camera flyovers and moving tracked units while keeping `left` panel geometry unchanged and `0.1.0`–`0.3.0` plans intact.
 - **Decision**: Isolate math in stateless `spline.gd` (Barry-Goldman centripetal Catmull-Rom, cubic Bézier with auto or explicit handles, linear, Hermite `fov`, smooth `speed`), place the compact Path/Keyframe editor inside `strip`, store unit-shot keyframes relative to `rig._anchor`, snap UI-captured rates with `_snap_rate()`, and throttle `recorder.gd` speed markers (`> 0.05`).
 - **Consequences**: Safe curves without NaN/cusps on uneven/coincident points, `368 × 729 px` left card preserved, `< 110 µs/tick` simulated cost, and 100% JSON round-trip validity.
+
+## ADR-012 — Lightweight state-diff battle-event director with hysteresis (`0.5.0`)
+- **Date**: 2027-01-02
+- **Context**: Milestone `0.5` coordinates trailer cuts with live battle events (`firing`, `destruction`, `arrival`, `flyover`) without coupling to fragile internal combat signals or causing frantic camera thrashing.
+- **Decision**: Implement `events.gd` as a throttled (`0.1 s`) state-diff observer with priority queue (`destruction: 100`, `firing: 80`, `flyover: 70`, `arrival: 60`), per-type/per-unit cooldowns, `1.8 s` TTL, minimum hold hysteresis (`min_hold`), and priority preemption (`+20` margin after `0.75 s`). Support both shot-level `trigger` cuts and non-destructive reactive overlay cuts (default `Off` in F9).
+- **Consequences**: Works defensively across DefiladeSE versions and faction mods, preserves user shot timelines, and adds `< 40 µs/tick` simulated overhead.

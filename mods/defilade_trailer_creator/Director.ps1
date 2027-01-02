@@ -46,6 +46,7 @@ if ($Action -eq 'plan') {
     if ($shotsArray.Count -lt 1 -or $shotsArray.Count -gt 12) { throw $words.expected_1_to_12_shots }
     $request.shots = [object[]]$shotsArray
     if ($null -ne $data.audio) { $request.audio = $data.audio }
+    if ($null -ne $data.events) { $request.events = $data.events }
 }
 $encoding = [Text.UTF8Encoding]::new($false)
 $payload = $request | ConvertTo-Json -Compress -Depth 10

@@ -33,7 +33,7 @@ func publish(file,data):
  return ok
 
 func sync_language(locale):
- return publish("session.json",{"session":session,"version":"0.4.0","language":locale})
+ return publish("session.json",{"session":session,"version":"0.5.0","language":locale})
 
 func open(locale):
  if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))!=OK:return false
@@ -108,7 +108,7 @@ func poll(host):
    host.preview(false)
    host.refresh()
  elif op=="plan":
-  result=d.load_plan(req.get("shots"),req.get("audio",null))
+  result=d.load_plan(req.get("shots"),req.get("audio",null),req.get("events",null))
   if result=="ok":
    host.stop("loaded")
  elif op=="play":
@@ -125,5 +125,5 @@ func poll(host):
  var is_recording=host.recorder!=null and host.recorder.active
  publish("response.json",{"session":session,"id":id,"result":result,
   "language":host.locale,"message":message,"brief":brief,"allow_stills":allow_stills,"state":report,"playing":d.playing,"recording":is_recording,"index":d.index+1,
-  "recoveries":d.recoveries,"recovery_mode":d.recovery_mode,"camera":camera_info,"has_audio":not d.audio_plan.is_empty(),"last_take":host.last_take,
+  "recoveries":d.recoveries,"recovery_mode":d.recovery_mode,"camera":camera_info,"has_audio":not d.audio_plan.is_empty(),"events_enabled":d._events_active(),"has_events":not d.events_plan.is_empty(),"event_cuts":d.event_cuts,"last_take":host.last_take,
   "shots":d.plan_info(),"units":d.inventory()})

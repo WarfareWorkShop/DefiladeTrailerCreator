@@ -15,12 +15,14 @@ Execution environment: Windows (Windows PowerShell `5.1`), Godot `4.4.1-stable` 
 | `0.3.x` P1 (manual JSON save/load + opt-in occlusion) | `0.3.0` | Graphical | **165** | **0** | **0** | **0** | — | **`PASS`** |
 | Milestone `0.4.0` (keyframes & splines) | `0.4.0` | Headless | **186** | **0** | **0** | **0** | — | **`PASS`** |
 | Milestone `0.4.0` (keyframes & splines) | `0.4.0` | Graphical | **197** | **0** | **0** | **0** | — | **`PASS`** |
+| Milestone `0.5.0` (battle-event director) | `0.5.0` | Headless | **216** | **0** | **0** | **0** | — | **`PASS`** |
+| Milestone `0.5.0` (battle-event director) | `0.5.0` | Graphical | **227** | **0** | **0** | **0** | — | **`PASS`** |
 
-## Visual verification (`0.4.0`)
+## Visual verification (`0.5.0`)
 
-- `● Rec` / `● Grabar`, `▶ Play` / `▶ Reproducir`, the inline Path/Keyframe row (`Catmull`/`Bézier`/`Lineal`, `+ Keyframe`/`+ Clave`, `− Key`/`− Clave`, `×`), and the inline JSON save/load row (`‹`, name input, `›`, `Save`/`Guardar`, `Load`/`Cargar`) fit cleanly inside the `546 × 238 px` sequence strip with zero clipping across all four tested resolutions (`1280×720`, `1920×1080`, `2560×1080`, `3840×2160`) in both EN and ES. Left card remains `368 × 729 px`.
-- Header version displays `0.4.0`.
-- `0.4.0` micro-benchmarks (300 ticks): Headless `PERF tick_us=42.7`, `PERF_SPLINE tick_us=107.4`; Graphical `PERF tick_us=32.0`, `PERF_SPLINE tick_us=69.4`.
+- `● Rec` / `● Grabar`, `▶ Play` / `▶ Reproducir`, the inline Path/Keyframe row, the inline Events row (`Events · On/Off`, toggle, `Trigger` cycler), and the inline JSON save/load row fit cleanly inside the `546 × 280 px` sequence strip with zero clipping across all four tested resolutions (`1280×720`, `1920×1080`, `2560×1080`, `3840×2160`) in both EN and ES. Left card remains `368 × 729 px`.
+- Header version displays `0.5.0`.
+- `0.5.0` micro-benchmarks (300 ticks): Headless `PERF tick_us=42.2`, `PERF_SPLINE tick_us=43.8`, `PERF_EVENTS tick_us=34.4`; Graphical `PERF tick_us=41.5`, `PERF_SPLINE tick_us=40.7`, `PERF_EVENTS tick_us=33.1`.
 - Real FFmpeg E2E output verified via `ffprobe`: `h264` + `aac`, `1280×720`, `30 fps`, mixed music + delayed cue, Unicode filename, overwrite protection, and missing-FFmpeg error handling.
 
 ## Pending

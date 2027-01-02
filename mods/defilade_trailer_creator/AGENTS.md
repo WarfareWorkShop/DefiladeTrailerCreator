@@ -1,4 +1,4 @@
-# Defilade Trailer Creator · Director agent · 0.4.0
+# Defilade Trailer Creator · Director agent · 0.5.0
 
 Follow this guide when the player asks you to design, edit or direct shots. For code changes, work on the project and its QA suite. Do not start a match or publish content as part of a code change.
 
@@ -44,9 +44,13 @@ Use the relevant lines individually. The optional `-Language en` or `-Language e
 & $tool export
 ```
 
-## Optional audio section in plans
+## Optional audio and events sections in plans
 
-A plan JSON may include an optional top-level `audio` object alongside `shots` (`music`, `music_volume` `0..2`, `music_offset` `>= 0`, `fade_in` `0..15`, `fade_out` `0..15`, and up to 32 `cues` with `time`, optional `label`, optional `file` and `volume`). Omitting `audio` preserves `0.1.0`/`0.2.0` behavior.
+A plan JSON may include optional top-level sections alongside `shots`:
+- `audio`: `music`, `music_volume` (`0..2`), `music_offset` (`>= 0`), `fade_in` (`0..15`), `fade_out` (`0..15`), and up to 32 `cues` with `time`, optional `label`, optional `file` and `volume`.
+- `events`: `enabled` (bool), `min_hold` (`1..10` s, default `3`), `cooldown` (`1..20` s, default `6`), and `types` (subset of `firing`, `destruction`, `arrival`, `flyover`).
+
+Omitting `audio` or `events` preserves `0.1.0`–`0.4.0` behavior.
 
 ## Plan format
 
@@ -66,5 +70,6 @@ Supply a JSON object with a `shots` array of 1–12 objects. The maximum request
 | easing | Optional curve: smooth, linear, ease_in, ease_out. Defaults to smooth |
 | spline | Optional path curve: catmull_rom, bezier, linear. Defaults to catmull_rom |
 | keyframes | Optional array of 2–8 objects (`eye` `[x,y,z]` required; optional `focus`, `fov` `20..85`, `speed` `0.25/0.5/1`, `t` strictly increasing `0..1`, `handle_in`, `handle_out`). Anchor-relative for unit shots; world-space for `free` shots |
+| trigger | Optional event trigger to cut into this shot early: `any`, `firing`, `destruction`, `arrival`, `flyover` |
 
 Use friendly units already present in the match. Do not change game settings or try to reconnect after the player disconnects the agent.

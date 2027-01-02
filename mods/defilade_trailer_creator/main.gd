@@ -11,6 +11,8 @@ var recorder
 const OPTIONS=["Auto","English","Español"]
 const RECOVERY_OPTIONS=["Recover","Hold","Stop"]
 const OCCLUSION_OPTIONS=["Off","On"]
+const EVENT_OPTIONS=["Off","On"]
+const EVENT_HOLD_OPTIONS=["2s","3s","4s"]
 const FPS_OPTIONS=["24","30","60"]
 const HEIGHT_OPTIONS=["Source","1080p","720p"]
 const FORMAT_OPTIONS=["JPG","PNG"]
@@ -38,6 +40,8 @@ func _mod_init(a):
  api.register_setting("language",{"type":"choice","label":"Language / Idioma","options":["Auto","Español","English"],"default":"Auto"})
  api.register_setting("recover_lost",{"type":"choice","label":"Lost unit / Unidad perdida","options":RECOVERY_OPTIONS,"default":"Recover"})
  api.register_setting("avoid_occlusion",{"type":"choice","label":"Avoid buildings / Evitar edificios","options":OCCLUSION_OPTIONS,"default":"Off"})
+ api.register_setting("event_director",{"type":"choice","label":"Event director / Director de eventos","options":EVENT_OPTIONS,"default":"Off"})
+ api.register_setting("event_hold",{"type":"choice","label":"Event min hold / Duración mín. evento","options":EVENT_HOLD_OPTIONS,"default":"3s"})
  api.register_setting("capture_fps",{"type":"choice","label":"Capture FPS / FPS captura","options":FPS_OPTIONS,"default":"30"})
  api.register_setting("capture_height",{"type":"choice","label":"Capture size / Tamaño captura","options":HEIGHT_OPTIONS,"default":"1080p"})
  api.register_setting("capture_format",{"type":"choice","label":"Capture format / Formato captura","options":FORMAT_OPTIONS,"default":"JPG"})
@@ -49,7 +53,7 @@ func _mod_init(a):
  language()
  api.on("match_ended",ended)
  api.on("match_started",hint)
- for part in ["rig","director","panel","bridge","recorder","spline"]:
+ for part in ["rig","director","panel","bridge","recorder","spline","events"]:
   modules[part]=api.load_script(part+".gd")
   if modules[part]==null:
    set_process_input(false)
@@ -71,6 +75,14 @@ func recovery_mode():
 func occlusion_enabled() -> bool:
  return str(api.get_setting("avoid_occlusion","Off")).strip_edges().to_lower()=="on"
 
+func event_director_enabled() -> bool:
+ return str(api.get_setting("event_director","Off")).strip_edges().to_lower()=="on"
+
+func event_hold_seconds() -> float:
+ var raw=str(api.get_setting("event_hold","3s")).strip_edges().to_lower().trim_suffix("s")
+ var val=float(raw)
+ return clampf(val if val>=1.0 else 3.0,1.0,10.0)
+
 func build_panel():
  ui=modules.panel.new()
  add_child(ui)
@@ -91,7 +103,9 @@ func change_language(option):
  ui.file_name.text=old.file_name.text
  ui.file_name.caret_column=old.file_name.caret_column
  old.queue_free()
- if director!=null:director.recovery_mode=recovery_mode()
+ if director!=null:
+  director.recovery_mode=recovery_mode()
+  director.event_hold=event_hold_seconds()
  if rig!=null:rig.avoid_occlusion=occlusion_enabled()
  if was_clean:preview(true)
  if ai:
@@ -142,8 +156,10 @@ func enter():
  rig.avoid_occlusion=occlusion_enabled()
  rig.start(game,original)
  director=modules.director.new()
- director.setup(rig,api,modules.spline)
+ director.setup(rig,api,modules.spline,modules.events.new())
  director.recovery_mode=recovery_mode()
+ director.events_armed=event_director_enabled()
+ director.event_hold=event_hold_seconds()
  recorder=modules.recorder.new()
  record_armed=false
  if game.get_instance_id()!=last_game_id:retained=[]
@@ -205,6 +221,7 @@ func refresh(message=""):
 
 func play(record_now: bool = false):
  director.recovery_mode=recovery_mode()
+ director.event_hold=event_hold_seconds()
  rig.avoid_occlusion=occlusion_enabled()
  var will_record=(record_now or record_armed) and recorder!=null
  if will_record:
@@ -245,7 +262,9 @@ func stop(reason):
  elif not saved_take.is_empty() and int(saved_take.get("frames",0))>0:
   refresh(words.take_saved%int(saved_take.frames))
  elif reason=="done":
-  refresh(words.done_recovered%director.recoveries if director.recoveries>0 else words.done)
+  if director.recoveries>0:refresh(words.done_recovered%director.recoveries)
+  elif director.event_cuts>0:refresh(words.done_events%director.event_cuts)
+  else:refresh(words.done)
  else:refresh()
 
 func cycle(kind,step):
@@ -341,6 +360,10 @@ func action(id):
    if d.clear_keyframes():refresh(words.kf_cleared)
    else:refresh()
    return
+  "ev_toggle":
+   d.events_armed=ui.buttons.ev_toggle.button_pressed
+  "ev_trigger":
+   d.cycle_trigger()
   "file_prev","file_next":
    ui.file_name.release_focus()
    var files=d.list_sequences()

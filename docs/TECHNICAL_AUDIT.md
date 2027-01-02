@@ -37,6 +37,9 @@
 8. **`0.4.0` spline evaluator & speed-ramp round-trip (`P1`, resolved)**:
    - `spline.gd` implements Barry-Goldman centripetal Catmull-Rom (safe knot clamping on coincident/uneven points), cubic Bézier (auto or explicit `handle_in`/`handle_out`), linear interpolation, clamped cubic Hermite `fov` curves, and smooth `speed` ramps.
    - QA caught that capturing a keyframe or shot after playing a smooth spline speed ramp could store an intermediate non-discrete `speed` outside `RATES`, breaking JSON round-trip validation. Added `_snap_rate()` inside `director.add_keyframe()` and `director.snapshot()`.
-9. **Known limitations**:
+9. **`0.5.0` battle-event director & hysteresis (`P2`, resolved)**:
+   - `events.gd` uses throttled (`0.1 s`) state-diff scanning, priority queue, per-type/per-unit cooldowns, `1.8 s` TTL expiry, `min_hold` hysteresis, and priority preemption (`+20` margin after `0.75 s`).
+   - First QA pass caught `main.gd` passing the `modules.events` script class instead of `modules.events.new()` to `director.setup()`. Fixed and verified across `216` headless / `227` graphical checks with zero stderr errors.
+10. **Known limitations**:
    - Live skirmish validation in **Defilade + DefiladeSE** is pending (including live map collider verification for opt-in `avoid_occlusion`).
    - No battle rewind by design; playback advances the live battle.

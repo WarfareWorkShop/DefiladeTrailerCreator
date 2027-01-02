@@ -18,6 +18,7 @@ var _sim_time := 0.0
 var _next_capture := 0.0
 var _last_shot := -1
 var _last_speed := -1.0
+var _last_event_cuts := 0
 var _frame_log := []
 var _markers := []
 var _audio_spec := {}
@@ -61,6 +62,7 @@ func start(director_ref) -> Dictionary:
  _next_capture=0.0
  _last_shot=-1
  _last_speed=-1.0
+ _last_event_cuts=0
  _frame_log=[]
  _markers=[]
  _write_errors=0
@@ -98,6 +100,12 @@ func step(dt: float, host, director_ref):
  if absf(float(director_ref.speed)-_last_speed)>0.05:
   _last_speed=float(director_ref.speed)
   note_event("speed","%sx"%String.num(_last_speed,2),director_ref.index,_last_speed)
+ var cur_ev_cuts=int(director_ref.get("event_cuts"))
+ if cur_ev_cuts!=_last_event_cuts:
+  _last_event_cuts=cur_ev_cuts
+  var ev_info=director_ref.get("last_event")
+  var ev_label="%s:%s"%[str(ev_info.get("type","event")),str(ev_info.get("label",""))] if ev_info is Dictionary else "event"
+  note_event("event",ev_label,director_ref.index,director_ref.speed)
  if elapsed<_next_capture:return
  var interval=1.0/float(target_fps)
  _next_capture=maxf(_next_capture+interval,elapsed+interval*0.25)
@@ -255,7 +263,7 @@ func finish(reason: String, director_ref) -> Dictionary:
   if _thread.is_started():_thread.wait_to_finish()
  var err_count=_write_errors
  var meta={
-  "version":"0.4.0",
+  "version":"0.5.0",
   "take_id":take_id,
   "reason":reason,
   "fps":target_fps,

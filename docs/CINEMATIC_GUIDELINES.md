@@ -30,3 +30,4 @@ Practical guide for directing **Defilade** trailer sequences (applicable to Span
 - Keep `recover_lost = Recover` when continuity matters on fragile lead units.
 - On steep terrain or urban maps, enable F9 **Avoid buildings** (`On`) and use opt-in `preview` stills to confirm buildings do not block the sightline.
 - For `0.4.0` keyframed paths: use `catmull_rom` for smooth multi-point flyovers, `bezier` (with explicit `handle_in`/`handle_out`) for precision reveals, and anchor-relative `vehicle`/`air` splines when tracking moving subjects. Ramp `speed` smoothly from `1×` down to `0.5×` or `0.25×` at impact/reveal moments.
+- For `0.5.0` battle-event direction: assign `trigger: "flyover"` or `"arrival"` to establishing/reaction shots, or enable reactive **Events** with `min_hold = 3s` (or `4s` for slower pacing) so destruction and firing cut in without thrashing.

@@ -5,6 +5,7 @@ const KINDS=["free","infantry","vehicle","air"]
 const FRAMES=["wide","action","close"]
 const MOVES=["hold","push","orbit","pull","path"]
 const SPLINES=["catmull_rom","bezier","linear"]
+const TRIGGERS=["","any","firing","destruction","arrival","flyover"]
 const EASINGS=["smooth","linear","ease_in","ease_out"]
 const RATES=[0.25,0.5,1.0]
 const LIMIT=12
@@ -20,21 +21,31 @@ var speed=1.0
 var recovery_mode="recover"
 var recoveries=0
 var audio_plan={}
+var events_plan={}
+var events_armed=false
+var event_hold=3.0
+var event_cuts=0
+var last_event={}
+var _reaction={}
+var _reaction_elapsed=0.0
+var _reaction_duration=0.0
 var _base_yaw=0.0
 var rig
 var api
 var spline_mod
+var events_mod
 
-func setup(camera_rig,a,spline_ref=null):
+func setup(camera_rig,a,spline_ref=null,events_ref=null):
  rig=camera_rig
  api=a
  spline_mod=spline_ref
+ events_mod=events_ref
 
 func snapshot():
  return {"kind":rig.group,"unit":rig.subject,"focus":rig.focus,"frame":rig.framing,
   "yaw":rig.yaw,"pitch":rig.pitch,"distance":rig.distance,"fov":rig.lens.fov,
   "fov_end":rig.lens.fov,"orbit_dir":1,"easing":"smooth",
-  "spline":"catmull_rom","keyframes":[],
+  "spline":"catmull_rom","keyframes":[],"trigger":"",
   "seconds":seconds,"motion":motion,"speed":_snap_rate(float(speed))}
 
 func _shot_eye(s: Dictionary) -> Vector3:
@@ -126,6 +137,84 @@ func cycle_spline() -> String:
  var next_mode=SPLINES[posmod(pos+1,SPLINES.size())]
  s["spline"]=next_mode
  return next_mode
+
+func cycle_trigger() -> String:
+ if index<0 or index>=shots.size():return ""
+ var s=shots[index]
+ var cur=str(s.get("trigger",""))
+ var pos=TRIGGERS.find(cur)
+ var next_trig=TRIGGERS[posmod(pos+1,TRIGGERS.size())]
+ s["trigger"]=next_trig
+ return next_trig
+
+func _has_triggered_shots() -> bool:
+ for s in shots:
+  if not str(s.get("trigger","")).is_empty():return true
+ return false
+
+func _events_active() -> bool:
+ return events_mod!=null and (events_armed or bool(events_plan.get("enabled",false)) or _has_triggered_shots())
+
+func _start_reaction(ev: Dictionary):
+ var ev_type=str(ev.get("type","firing"))
+ var r_kind=int(ev.get("kind",0))
+ var r_unit=ev.get("unit")
+ var r_pos: Vector3=ev.get("pos",rig.focus)
+ if not rig.valid_unit(r_unit):
+  r_unit=null
+  r_kind=0
+  if ev_type=="destruction":
+   var near=rig.find_replacement(api,2,r_pos)
+   if near!=null and near.global_position.distance_to(r_pos)<=45.0:
+    r_pos=r_pos.lerp(near.global_position+Vector3.UP*rig.HEIGHTS[2],0.25)
+ var dur=3.0
+ var spd=0.5
+ var r_motion=1
+ var r_frame=1
+ match ev_type:
+  "destruction":
+   dur=3.0; spd=0.5; r_motion=3; r_frame=0
+  "firing":
+   dur=3.0; spd=0.5; r_motion=1; r_frame=1
+  "flyover":
+   dur=4.0; spd=0.5; r_motion=2; r_frame=0
+  "arrival":
+   dur=4.0; spd=1.0; r_motion=1; r_frame=0
+ var preset=rig.SHOTS[r_kind][r_frame]
+ var off: Vector3=preset[0]
+ var target_focus=r_pos if r_kind==0 else r_unit.global_position+Vector3.UP*rig.HEIGHTS[r_kind]
+ rig.velocity=Vector3.ZERO
+ rig._reset_tracking_state()
+ rig.group=r_kind
+ rig.subject=r_unit
+ rig.framing=r_frame
+ rig.focus=target_focus
+ rig._target_focus=target_focus
+ rig._anchor=target_focus
+ rig._sync_heading()
+ _reaction={"type":ev_type,"kind":r_kind,"unit":r_unit,"pos":target_focus,
+  "yaw":atan2(off.x,off.z),"pitch":asin(off.y/off.length()),
+  "distance":off.length(),"fov":float(preset[1]),"motion":r_motion,"speed":spd}
+ _reaction_elapsed=0.0
+ _reaction_duration=dur
+ speed=spd
+ _animate_reaction(0.0)
+
+func _animate_reaction(dt: float):
+ var prog=clampf(_reaction_elapsed/maxf(0.1,_reaction_duration),0.0,1.0)
+ var e=ease_value(prog,"smooth")
+ var factor=1.0
+ var m=int(_reaction.motion)
+ if m==1:factor=1.0-0.29*e
+ elif m==3:factor=1.0+0.35*e
+ rig.distance=float(_reaction.distance)*factor
+ rig.yaw=float(_reaction.yaw)+(0.72*e if m==2 else 0.0)
+ rig.pitch=float(_reaction.pitch)
+ rig.lens.fov=float(_reaction.fov)
+ speed=float(_reaction.speed)
+ if rig.group!=0 and not rig.valid_unit(rig.subject):
+  rig.detach_hold(rig.focus)
+ rig.advance(dt,Vector3.ZERO,false,false)
 
 func append():
  if shots.size()>=LIMIT:return
@@ -220,20 +309,72 @@ func animate(t, dt: float = 0.0):
 
 func begin():
  recoveries=0
+ event_cuts=0
+ last_event={}
+ _reaction={}
+ _reaction_elapsed=0.0
+ _reaction_duration=0.0
  if shots.is_empty():return false
  if recovery_mode=="stop":
   for s in shots:
    if s.kind!=0 and not rig.valid_unit(s.unit):return false
  playing=cue(0,recovery_mode!="stop")
+ if playing and _events_active():
+  var ev_enabled=events_armed or bool(events_plan.get("enabled",false))
+  var hold_val=float(events_plan.get("min_hold",event_hold))
+  var cd_val=float(events_plan.get("cooldown",6.0))
+  var types_val: Array=events_plan.get("types",["firing","destruction","arrival","flyover"])
+  events_mod.configure(ev_enabled,hold_val,cd_val,types_val)
+  events_mod.reset(api,rig)
+  events_mod.note_manual_cut()
  return playing
 
 func tick(dt):
+ if not _reaction.is_empty():
+  _reaction_elapsed+=dt
+  if _events_active():
+   events_mod.observe(dt,api,rig)
+   if events_armed or bool(events_plan.get("enabled",false)):
+    var preempt=events_mod.consume("")
+    if not preempt.is_empty():
+     event_cuts+=1
+     last_event={"type":str(preempt.type),"label":str(preempt.label)}
+     _start_reaction(preempt)
+     return "playing"
+  if _reaction_elapsed>=_reaction_duration:
+   _reaction={}
+   if not cue(index,recovery_mode!="stop"):return "lost"
+   if events_mod!=null:events_mod.note_manual_cut()
+   return "playing"
+  _animate_reaction(dt)
+  return "playing"
+ if _events_active():
+  events_mod.observe(dt,api,rig)
+  for j in range(index+1,shots.size()):
+   var trig=str(shots[j].get("trigger",""))
+   if trig.is_empty():continue
+   var hit=events_mod.consume(trig)
+   if not hit.is_empty():
+    event_cuts+=1
+    last_event={"type":str(hit.type),"label":str(hit.label)}
+    if shots[j].kind!=0 and rig.valid_unit(hit.unit) and (shots[j].unit==null or int(shots[j].kind)==int(hit.kind)):
+     shots[j].unit=hit.unit
+    if not cue(j,recovery_mode!="stop"):return "lost"
+    return "playing"
+  if events_armed or bool(events_plan.get("enabled",false)):
+   var ev=events_mod.consume("")
+   if not ev.is_empty():
+    event_cuts+=1
+    last_event={"type":str(ev.type),"label":str(ev.label)}
+    _start_reaction(ev)
+    return "playing"
  elapsed+=dt
  if elapsed>=seconds:
   if index+1>=shots.size():
    animate(1.0,0.0)
    return "done"
   if not cue(index+1,recovery_mode!="stop"):return "lost"
+  if events_mod!=null:events_mod.note_manual_cut()
   return "playing"
  if rig.group!=0 and not rig.valid_unit(rig.subject):
   if recovery_mode=="stop":return "lost"
@@ -277,6 +418,8 @@ func plan_info():
   if kfs.size()>=2:
    entry["spline"]=str(s.get("spline","catmull_rom"))
    entry["keyframes"]=_serialize_keyframes(kfs)
+  var trig_name=str(s.get("trigger",""))
+  if not trig_name.is_empty():entry["trigger"]=trig_name
   result.append(entry)
  return result
 
@@ -415,18 +558,51 @@ func load_audio(spec):
  audio_plan=check.value
  return "ok"
 
+func validate_events(spec):
+ if spec==null:return {"error":"ok","value":{}}
+ if not spec is Dictionary:return {"error":"invalid_events","value":{}}
+ var allowed=["enabled","min_hold","cooldown","types"]
+ for key in spec:
+  if not key in allowed:return {"error":"unknown_events_field","value":{}}
+ var out={}
+ var en=spec.get("enabled",true)
+ if not en is bool:return {"error":"invalid_events","value":{}}
+ out["enabled"]=en
+ var mh=spec.get("min_hold",3.0)
+ if not number(mh) or float(mh)<1.0 or float(mh)>10.0:return {"error":"invalid_events","value":{}}
+ out["min_hold"]=float(mh)
+ var cd=spec.get("cooldown",6.0)
+ if not number(cd) or float(cd)<1.0 or float(cd)>20.0:return {"error":"invalid_events","value":{}}
+ out["cooldown"]=float(cd)
+ var valid_types=["firing","destruction","arrival","flyover"]
+ var types_out=[]
+ if spec.has("types"):
+  var tarr=spec.get("types")
+  if not tarr is Array or tarr.is_empty():return {"error":"invalid_events","value":{}}
+  for tv in tarr:
+   if not tv is String:return {"error":"invalid_events","value":{}}
+   var norm=tv.strip_edges().to_lower()
+   if not norm in valid_types:return {"error":"invalid_events","value":{}}
+   if not norm in types_out:types_out.append(norm)
+ else:
+  types_out=valid_types.duplicate()
+ out["types"]=types_out
+ return {"error":"ok","value":out}
+
 # Validate the complete take before touching the timeline or moving the camera.
-func load_plan(data, audio_spec = null):
+func load_plan(data, audio_spec = null, events_spec = null):
  if not data is Array or data.size()<1 or data.size()>LIMIT:return "expected_1_to_12_shots"
  var audio_check=validate_audio(audio_spec)
  if audio_check.error!="ok":return audio_check.error
+ var events_check=validate_events(events_spec)
+ if events_check.error!="ok":return events_check.error
  var pending=[]
  var lists={}
  var origin=rig.focus
  for item in data:
   if not item is Dictionary:return "invalid_shot"
   for key in item:
-   if not key in ["kind","unit","frame","motion","seconds","speed","fov","fov_end","orbit_dir","easing","spline","keyframes"]:return "unknown_field"
+   if not key in ["kind","unit","frame","motion","seconds","speed","fov","fov_end","orbit_dir","easing","spline","keyframes","trigger"]:return "unknown_field"
   var k=KINDS.find(item.get("kind"))
   var f=FRAMES.find(item.get("frame"))
   var default_motion="path" if item.has("keyframes") else "hold"
@@ -460,6 +636,8 @@ func load_plan(data, audio_spec = null):
   if not easing_name is String or not easing_name in EASINGS:return "invalid_easing"
   var spline_name=item.get("spline","catmull_rom")
   if not spline_name is String or not spline_name in SPLINES:return "invalid_spline"
+  var trig_name=item.get("trigger","")
+  if not trig_name is String or not trig_name in TRIGGERS:return "invalid_trigger"
   var shot_focus=origin if k==0 else unit.global_position+Vector3.UP*rig.HEIGHTS[k]
   var kfs=[]
   if item.has("keyframes"):
@@ -470,10 +648,14 @@ func load_plan(data, audio_spec = null):
    "yaw":atan2(offset.x,offset.z),"pitch":asin(offset.y/offset.length()),
    "distance":offset.length(),"fov":float(fov),"fov_end":float(fov_end),
    "orbit_dir":int(orbit_dir),"easing":easing_name,
-   "spline":spline_name,"keyframes":kfs,
+   "spline":spline_name,"keyframes":kfs,"trigger":trig_name,
    "seconds":int(length),"speed":float(rate),"motion":m})
  shots=pending
  audio_plan=audio_check.value
+ events_plan=events_check.value
+ _reaction={}
+ event_cuts=0
+ last_event={}
  playing=false
  recoveries=0
  cue(0)
@@ -532,10 +714,14 @@ func export_sequence() -> Dictionary:
   if kfs.size()>=2:
    entry["spline"]=str(s.get("spline","catmull_rom"))
    entry["keyframes"]=_serialize_keyframes(kfs)
+  var trig_name=str(s.get("trigger",""))
+  if not trig_name.is_empty():entry["trigger"]=trig_name
   out.append(entry)
- var doc={"version":"0.4.0","shots":out}
+ var doc={"version":"0.5.0","shots":out}
  if not audio_plan.is_empty():
   doc["audio"]=audio_plan.duplicate(true)
+ if not events_plan.is_empty():
+  doc["events"]=events_plan.duplicate(true)
  return doc
 
 func import_sequence(payload) -> Dictionary:
@@ -546,11 +732,14 @@ func import_sequence(payload) -> Dictionary:
  var audio_check=validate_audio(payload.get("audio",null))
  if audio_check.error!="ok":
   return {"ok":false,"error":audio_check.error}
+ var events_check=validate_events(payload.get("events",null))
+ if events_check.error!="ok":
+  return {"ok":false,"error":events_check.error}
  var pending=[]
  var lists={}
  var origin=rig.focus if rig!=null else Vector3.ZERO
  var reassigned=0
- var allowed=["kind","unit","frame","motion","seconds","speed","fov","fov_end","orbit_dir","easing","pose","spline","keyframes"]
+ var allowed=["kind","unit","frame","motion","seconds","speed","fov","fov_end","orbit_dir","easing","pose","spline","keyframes","trigger"]
  for item in data:
   if not item is Dictionary:return {"ok":false,"error":"invalid_shot"}
   for key in item:
@@ -637,6 +826,9 @@ func import_sequence(payload) -> Dictionary:
   var spline_name=item.get("spline","catmull_rom")
   if not spline_name is String or not spline_name in SPLINES:
    return {"ok":false,"error":"invalid_spline"}
+  var trig_name=item.get("trigger","")
+  if not trig_name is String or not trig_name in TRIGGERS:
+   return {"ok":false,"error":"invalid_trigger"}
   var final_yaw=pose_yaw if has_pose else atan2(offset.x,offset.z)
   var final_pitch=pose_pitch if has_pose else asin(offset.y/offset.length())
   var final_dist=pose_dist if has_pose else offset.length()
@@ -650,10 +842,14 @@ func import_sequence(payload) -> Dictionary:
    "yaw":final_yaw,"pitch":final_pitch,"distance":final_dist,
    "fov":float(fov),"fov_end":float(fov_end),
    "orbit_dir":int(orbit_dir),"easing":easing_name,
-   "spline":spline_name,"keyframes":kfs,
+   "spline":spline_name,"keyframes":kfs,"trigger":trig_name,
    "seconds":int(length),"speed":float(rate),"motion":m})
  shots=pending
  audio_plan=audio_check.value
+ events_plan=events_check.value
+ _reaction={}
+ event_cuts=0
+ last_event={}
  playing=false
  recoveries=0
  cue(0)
