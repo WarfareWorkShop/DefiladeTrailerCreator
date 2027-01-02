@@ -738,6 +738,158 @@ func _ready():
  get_tree().paused=true
  editor.leave()
 
+ # 12. Milestone 0.4.0 checks: Camera keyframes & splines (Catmull-Rom / Bezier / Linear)
+ soldiers[0].dead=false
+ vehicles[0].dead=false
+ vehicles[1].dead=false
+ vehicles[0].global_position=Vector3.ZERO
+ vehicles[0].rotation=Vector3.ZERO
+ vehicles[1].global_position=Vector3(16,0,0)
+ ground_fn=Callable()
+ recover_pref="Recover"
+ avoid_occlusion_pref="Off"
+ editor.enter()
+ r=editor.rig
+ d=editor.director
+ var sp=editor.modules.spline
+
+ # 12a. Pure spline evaluator math
+ var kfs_3=[
+  {"eye":Vector3(0,4,10),"focus":Vector3(0,1,0),"fov":40.0,"speed":1.0,"t":0.0},
+  {"eye":Vector3(12,6,4),"focus":Vector3(2,1,0),"fov":32.0,"speed":0.5,"t":0.5},
+  {"eye":Vector3(4,3,-12),"focus":Vector3(0,1,0),"fov":26.0,"speed":0.25,"t":1.0}
+ ]
+ var s0=sp.sample(kfs_3,"catmull_rom",0.0)
+ var s5=sp.sample(kfs_3,"catmull_rom",0.5)
+ var s10=sp.sample(kfs_3,"catmull_rom",1.0)
+ check(s0.eye.distance_to(kfs_3[0].eye)<0.01 and s5.eye.distance_to(kfs_3[1].eye)<0.01 and s10.eye.distance_to(kfs_3[2].eye)<0.01,"catmull_rom passes through all keyframes")
+ var s25_cr=sp.sample(kfs_3,"catmull_rom",0.25)
+ var s25_lin=sp.sample(kfs_3,"linear",0.25)
+ check(s25_lin.eye.distance_to(kfs_3[0].eye.lerp(kfs_3[1].eye,0.5))<0.01,"linear matches exact lerp")
+ check(s25_cr.eye.distance_to(s25_lin.eye)>0.2,"catmull_rom curves smoothly away from linear chord")
+ check(s25_cr.speed>0.5 and s25_cr.speed<1.0 and s25_cr.fov>32.0 and s25_cr.fov<40.0,"spline interpolates speed and fov")
+
+ var kfs_uneven=[
+  {"eye":Vector3(0,2,0),"focus":Vector3.ZERO,"fov":45.0,"speed":1.0,"t":0.0},
+  {"eye":Vector3(1,2,0),"focus":Vector3.ZERO,"fov":45.0,"speed":1.0,"t":0.33},
+  {"eye":Vector3(1,2,0),"focus":Vector3.ZERO,"fov":45.0,"speed":1.0,"t":0.66},
+  {"eye":Vector3(120,2,0),"focus":Vector3.ZERO,"fov":45.0,"speed":1.0,"t":1.0}
+ ]
+ var safe_pt=sp.sample(kfs_uneven,"catmull_rom",0.5)
+ check(safe_pt.eye.is_finite(),"centripetal catmull_rom finite on uneven and coincident points")
+
+ var kfs_bez_auto=[
+  {"eye":Vector3(0,4,10),"focus":Vector3.ZERO,"fov":40.0,"speed":1.0,"t":0.0},
+  {"eye":Vector3(10,4,0),"focus":Vector3.ZERO,"fov":30.0,"speed":0.5,"t":1.0}
+ ]
+ var kfs_bez_exp=[
+  {"eye":Vector3(0,4,10),"focus":Vector3.ZERO,"fov":40.0,"speed":1.0,"t":0.0,"handle_out":Vector3(0,12,20)},
+  {"eye":Vector3(10,4,0),"focus":Vector3.ZERO,"fov":30.0,"speed":0.5,"t":1.0,"handle_in":Vector3(20,12,0)}
+ ]
+ var b_auto=sp.sample(kfs_bez_auto,"bezier",0.5)
+ var b_exp=sp.sample(kfs_bez_exp,"bezier",0.5)
+ check(b_auto.eye.is_finite() and b_exp.eye.distance_to(b_auto.eye)>2.0,"bezier explicit handles shift curve")
+
+ var kfs_nonuni=[
+  {"eye":Vector3(0,3,0),"focus":Vector3.ZERO,"fov":45.0,"speed":1.0,"t":0.0},
+  {"eye":Vector3(10,3,0),"focus":Vector3.ZERO,"fov":30.0,"speed":0.5,"t":0.2},
+  {"eye":Vector3(20,3,0),"focus":Vector3.ZERO,"fov":25.0,"speed":0.25,"t":1.0}
+ ]
+ var nu_pt=sp.sample(kfs_nonuni,"linear",0.2)
+ check(nu_pt.eye.distance_to(Vector3(10,3,0))<0.02 and absf(nu_pt.fov-30.0)<0.05,"non-uniform t hits keyframe accurately")
+
+ # 12b. Free-camera spline playback + terrain clearance
+ ground_fn=func(p):return 6.0 if p.x>4.0 and p.x<8.0 else 0.0
+ var free_path=[{
+  "kind":"free","frame":"wide","motion":"path","spline":"catmull_rom","seconds":3,"speed":1.0,"easing":"linear",
+  "keyframes":[
+   {"eye":[0,4,10],"focus":[0,1,0],"fov":45,"speed":1.0},
+   {"eye":[6,1,6],"focus":[6,1,0],"fov":35,"speed":0.5},
+   {"eye":[12,5,-8],"focus":[12,1,0],"fov":28,"speed":0.25}
+  ]
+ }]
+ check(d.load_plan(free_path)=="ok","load free catmull_rom path plan")
+ d.begin()
+ d.tick(1.5)
+ check(r.lens.global_position.y>=ground_y(r.lens.global_position)+0.39,"spline respects terrain clearance")
+ check(absf(r.lens.fov-35.0)<1.5 and absf(d.speed-0.5)<0.05,"spline playback interpolates fov and speed")
+ check(d.tick(1.6)=="done","free path completes cleanly")
+ ground_fn=Callable()
+
+ # 12c. Tracked vehicle bezier spline playback + mid-shot recovery
+ var veh_path=[{
+  "kind":"vehicle","unit":str(vehicles[0].get_instance_id()),"frame":"action","spline":"bezier","seconds":4,"speed":1.0,"easing":"linear",
+  "keyframes":[
+   {"eye":[0,4,10],"focus":[0,0,0],"fov":42,"speed":1.0},
+   {"eye":[10,5,0],"focus":[0,0,0],"fov":34,"speed":0.5},
+   {"eye":[0,6,-10],"focus":[0,0,0],"fov":28,"speed":0.25}
+  ]
+ }]
+ check(d.load_plan(veh_path)=="ok" and d.shots[0].motion==4,"load tracked vehicle bezier path (auto motion=path)")
+ d.begin()
+ vehicles[0].global_position=Vector3(20,0,0)
+ for move_i in 30:d.tick(0.033)
+ check(r.lens.global_position.x>15.0,"vehicle spline tracks moving unit")
+ vehicles[0].dead=true
+ var p_rec=d.tick(0.016)
+ check(p_rec=="playing" and d.recoveries==1 and r.subject==vehicles[1],"vehicle spline recovers smoothly on unit loss")
+ vehicles[0].dead=false
+ vehicles[0].global_position=Vector3.ZERO
+
+ # 12d. Atomic validation rejection
+ check(d.load_plan([{"kind":"free","frame":"wide","motion":"path"}])=="invalid_keyframes","reject path without keyframes")
+ check(d.load_plan([{"kind":"free","frame":"wide","motion":"orbit","keyframes":[{"eye":[0,4,10]},{"eye":[5,4,10]}]}])=="invalid_preset","reject keyframes with non-path motion")
+ check(d.load_plan([{"kind":"free","frame":"wide","spline":"cubic","keyframes":[{"eye":[0,4,10]},{"eye":[5,4,10]}]}])=="invalid_spline","reject invalid spline mode")
+ check(d.load_plan([{"kind":"free","frame":"wide","keyframes":[{"eye":[0,4,10]}]}])=="invalid_keyframes","reject <2 keyframes")
+ var nine_kfs=[]
+ for ki in 9:nine_kfs.append({"eye":[float(ki)*2.0,4.0,10.0]})
+ check(d.load_plan([{"kind":"free","frame":"wide","keyframes":nine_kfs}])=="invalid_keyframes","reject >8 keyframes")
+ check(d.load_plan([{"kind":"free","frame":"wide","keyframes":[{"eye":[0,4,10],"bogus":1},{"eye":[5,4,10]}]}])=="unknown_keyframe_field","reject unknown keyframe field")
+ check(d.load_plan([{"kind":"free","frame":"wide","keyframes":[{"eye":[0,4,10],"t":0.0},{"eye":[5,4,10],"t":0.5},{"eye":[9,4,10],"t":0.3}]}])=="invalid_keyframes","reject non-monotonic t")
+ check(d.shots.size()==1 and d.shots[0].motion==4,"atomic reject preserves prior path shot")
+
+ # 12e. Manual UI keyframe editing & JSON save/load round-trip
+ editor.action("kind0")
+ r.apply_pose(Vector3(0,4,12),Vector3(0,1,0),45.0,0.0)
+ d.shots=[]
+ d.index=-1
+ editor.action("add")
+ r.apply_pose(Vector3(8,6,8),Vector3(1,1,0),35.0,0.0)
+ editor.action("kf_add")
+ check(d.shots[0].keyframes.size()==2 and d.shots[0].motion==4,"kf_add auto-seeds KF1 and adds KF2")
+ r.apply_pose(Vector3(12,5,-4),Vector3(0,1,0),28.0,0.0)
+ editor.action("kf_add")
+ check(d.shots[0].keyframes.size()==3,"kf_add appends KF3")
+ editor.action("spline_mode")
+ check(d.shots[0].spline=="bezier","spline_mode cycles to bezier")
+ editor.action("spline_mode")
+ check(d.shots[0].spline=="linear","spline_mode cycles to linear")
+ editor.action("spline_mode")
+ check(d.shots[0].spline=="catmull_rom","spline_mode wraps to catmull_rom")
+ editor.action("spline_mode")
+ editor.ui.file_name.text="spline_test"
+ editor.action("save_seq")
+ d.shots=[]
+ d.index=-1
+ editor.action("load_seq")
+ check(d.shots.size()==1 and d.shots[0].motion==4 and d.shots[0].spline=="bezier" and d.shots[0].keyframes.size()==3,"save/load round-trips bezier 3-keyframe path")
+ check(absf(d.shots[0].keyframes[2].fov-28.0)<0.05,"save/load preserves keyframe fov")
+ editor.action("kf_pop")
+ check(d.shots[0].keyframes.size()==2,"kf_pop removes last keyframe")
+ editor.action("kf_clear")
+ check(d.shots[0].keyframes.is_empty() and d.shots[0].motion==0,"kf_clear resets shot to hold")
+
+ # 12f. 300-tick spline playback micro-benchmark
+ check(d.load_plan(free_path)=="ok","benchmark spline plan")
+ editor.action("play")
+ var st0=Time.get_ticks_usec()
+ for frame_i in 300:
+  editor._process(0.016)
+ var st1=Time.get_ticks_usec()
+ var avg_spline_us=float(st1-st0)/300.0
+ print("PERF_SPLINE tick_us=",String.num(avg_spline_us,1))
+ editor.leave()
+
  print("QA ",checks," checks, failures=",failed)
  if failed==0:print("DTC PASS")
  get_tree().quit(failed)

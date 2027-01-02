@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.0 — 2027-01-02 (`v0.4.0`)
+
+### Added
+- **Pure spline evaluator (`spline.gd`)**: centripetal Catmull-Rom (Barry-Goldman with safe knot clamping for uneven and coincident points), cubic Bézier (automatic centered/one-sided tangents or explicit `handle_in`/`handle_out`), linear interpolation, clamped cubic Hermite scalar curves for per-keyframe `fov`, and smooth per-keyframe `speed` ramps.
+- **Keyframed `path` shots (`director.gd`, `rig.gd`)**: added `motion: "path"`, `spline` (`catmull_rom`, `bezier`, `linear`), and `2–8` `keyframes` per shot (`eye` required; optional `focus`, `fov` `20–85`, `speed` `0.25/0.5/1`, strictly increasing `t`, `handle_in`, `handle_out`). Supports world-space free camera paths and anchor-relative tracked-unit paths with terrain clearance, opt-in building occlusion, and smooth mid-shot lost-unit recovery.
+- **Sequence-strip Path/Keyframe editor (`panel.gd`, `main.gd`, `locales.json`)**: inline row (`Path · N / 8`, curve cycler `Catmull`/`Bézier`/`Linear`, `+ Keyframe`/`+ Clave`, `− Key`/`− Clave`, `×`) with full EN/ES localization parity.
+- **Recorder & JSON round-trip (`recorder.gd`, `director.gd`)**: throttled speed marker logging during continuous spline ramps (`> 0.05` delta), wired `spline` and `keyframes` into `load_plan()`, `plan_info()`, `export_sequence()` (`version: 0.4.0`), and `import_sequence()` with atomic validation.
+- **Expanded QA suite (`qa/inspect.gd`, `qa/Test.ps1`)**: `186` headless checks and `197` graphical checks covering spline math, uneven/coincident safety, explicit Bézier handles, non-uniform `t`, terrain clearance, tracked vehicle recovery, atomic validation rejection, UI save/load round-trip, 300-tick `PERF_SPLINE` benchmark, and `Director.ps1` E2E path-plan loading.
+
+### Fixed
+- Snapped captured keyframe and shot speeds to the nearest valid rate in `RATES` inside `director.add_keyframe()` and `director.snapshot()` so shots/keyframes added after spline speed ramps always pass JSON save/load round-trip validation.
+
+### Validation notes
+- Verified in Godot `4.4.1` (simulated API and units): `186/186` headless (`PERF tick_us=42.7`, `PERF_SPLINE tick_us=107.4`) and `197/197` graphical (`PERF tick_us=32.0`, `PERF_SPLINE tick_us=69.4`), `0` stderr errors.
+- **Pending**: live skirmish validation in **Defilade + DefiladeSE**.
+
 ## 0.3.0 — 2027-01-01 (`v0.3.0`)
 
 ### Added

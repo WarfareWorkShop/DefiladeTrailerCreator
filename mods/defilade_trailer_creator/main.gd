@@ -49,7 +49,7 @@ func _mod_init(a):
  language()
  api.on("match_ended",ended)
  api.on("match_started",hint)
- for part in ["rig","director","panel","bridge","recorder"]:
+ for part in ["rig","director","panel","bridge","recorder","spline"]:
   modules[part]=api.load_script(part+".gd")
   if modules[part]==null:
    set_process_input(false)
@@ -142,7 +142,7 @@ func enter():
  rig.avoid_occlusion=occlusion_enabled()
  rig.start(game,original)
  director=modules.director.new()
- director.setup(rig,api)
+ director.setup(rig,api,modules.spline)
  director.recovery_mode=recovery_mode()
  recorder=modules.recorder.new()
  record_armed=false
@@ -324,6 +324,23 @@ func action(id):
   "remove":d.remove()
   "left":d.reorder(-1)
   "right":d.reorder(1)
+  "spline_mode":
+   d.cycle_spline()
+  "kf_add":
+   var k_res=d.add_keyframe()
+   if k_res=="ok":
+    refresh(words.kf_added%d.shots[d.index].keyframes.size())
+   else:
+    refresh(words.get(k_res,words.missing))
+   return
+  "kf_pop":
+   if d.pop_keyframe():refresh(words.kf_removed)
+   else:refresh()
+   return
+  "kf_clear":
+   if d.clear_keyframes():refresh(words.kf_cleared)
+   else:refresh()
+   return
   "file_prev","file_next":
    ui.file_name.release_focus()
    var files=d.list_sequences()

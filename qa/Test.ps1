@@ -1,4 +1,4 @@
-﻿param(
+param(
     [Parameter(Mandatory)][string]$Godot,
     [string]$Background,
     [string]$Ffmpeg,
@@ -65,6 +65,9 @@ try {
     '{"shots":[{"kind":"vehicle","frame":"action","motion":"hold","seconds":2}],"audio":{"music":"theme.wav","music_volume":0.8,"fade_in":0.2,"fade_out":0.4,"cues":[{"time":0.5,"label":"Contact","volume":1.0}]}}' | Set-Content "$work/audio-plan.json" -Encoding utf8
     $audioLoaded = & $tool plan "$work/audio-plan.json" -Mailbox $box | ConvertFrom-Json
     if (!$audioLoaded.has_audio) {throw 'Audio plan not registered'}
+    '{"shots":[{"kind":"free","frame":"wide","motion":"path","spline":"catmull_rom","seconds":3,"keyframes":[{"eye":[0,4,10],"focus":[0,1,0],"fov":45,"speed":1},{"eye":[6,5,2],"focus":[2,1,0],"fov":34,"speed":0.5},{"eye":[2,3,-10],"focus":[0,1,0],"fov":28,"speed":0.25}]}]}' | Set-Content "$work/path-plan.json" -Encoding utf8
+    $pathLoaded = & $tool plan "$work/path-plan.json" -Mailbox $box | ConvertFrom-Json
+    if ($pathLoaded.shots[0].motion -ne 'path' -or $pathLoaded.shots[0].spline -ne 'catmull_rom' -or $pathLoaded.shots[0].keyframes.Count -ne 3) {throw 'Bad 0.4 spline path plan'}
     $loaded = & $tool plan "$work/plan.json" -Mailbox $box | ConvertFrom-Json
     if ($loaded.shots.Count -ne 2) {throw 'Bad plan restore'}
     '{"shots":{"kind":"free","frame":"wide"}}' | Set-Content "$work/nonarray.json" -Encoding utf8

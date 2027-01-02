@@ -21,5 +21,5 @@ Status based on code audit, Godot `4.4.1` execution (simulated API and units), a
 | F-15 | In-UI manual project save/load | `WORKING_VERIFIED` (sim) | `director.gd`, `panel.gd`, `main.gd` | Inline `‹ [name] › Save Load` strip row saves/loads `user://defilade_trailer_creator/sequences/*.json` with custom pose, audio plan, Unicode names, and unit reassignment/fallback. |
 | F-16 | Async frame capture and NLE cue sheets (`ffconcat`, `CSV`, `SRT`, `take.json`) | `WORKING_VERIFIED` (sim) | `recorder.gd`, `main.gd`, `panel.gd`, `bridge.gd` | Verified in graphical Godot `4.4.1` with `● Rec` and `write_errors=0`. |
 | F-16b | Optional audio plan and FFmpeg/`ffprobe` MP4 export | `WORKING_VERIFIED` (E2E) | `director.gd`, `Export.ps1`, `Director.ps1` | `EXPORT_QA=PASS`: `h264` + `aac`, music + delayed cue, Unicode output. |
-| F-17 | Free camera keyframes / splines | `PLANNED` | — | Milestone `0.4`. |
+| F-17 | Camera keyframes & splines (Catmull-Rom / Bézier / Linear) | `WORKING_VERIFIED` (sim) | `spline.gd`, `rig.gd`, `director.gd`, `panel.gd`, `main.gd` | `2–8` keyframes per shot with per-keyframe `fov`/`speed`, optional `t` & Bézier handles, anchor-relative tracking with mid-shot recovery, terrain clearance, sequence-strip row, and JSON/CLI round-trip. |
 | F-18 | Automated battle-event shot selection | `PLANNED` | — | Milestone `0.5`. |

@@ -20,6 +20,7 @@ var fov
 var length_label
 var summary
 var details
+var kf_info
 var names
 var frames
 var moves
@@ -104,13 +105,13 @@ func setup(strings,preference):
   "pressed":skin(GOLD),"hover_pressed":skin(Color("#ffd37c")),"disabled":skin(Color("#1b2731"))}
  names=[words.free,words.infantry,words.vehicle,words.air]
  frames=[words.wide,words.action,words.close]
- moves=[words.hold,words.push,words.orbit,words.pull]
+ moves=[words.hold,words.push,words.orbit,words.pull,words.path]
  left=card(368)
  var v=stack(left,9)
  var h=row(v)
  caption(h,"DEFILADE",16,GOLD)
  caption(h,"TRAILER CREATOR",16)
- caption(h,"  0.3.0",12,MUTED,true)
+ caption(h,"  0.4.0",12,MUTED,true)
  button(h,"exit","×",34)
  h=row(v)
  caption(h,words.language,14,MUTED,true)
@@ -189,6 +190,12 @@ func setup(strings,preference):
  button(h,"right","›",32)
  button(h,"replace",words.update_shot,88)
  button(h,"remove",words.delete_shot,65)
+ h=row(v)
+ kf_info=caption(h,"",13,MUTED,true)
+ button(h,"spline_mode",words.spline_catmull,102)
+ button(h,"kf_add",words.kf_add,98)
+ button(h,"kf_pop",words.kf_pop,74)
+ button(h,"kf_clear","×",34)
  h=row(v)
  button(h,"file_prev","‹",32)
  file_name=LineEdit.new()
@@ -270,8 +277,28 @@ func update_view(d,ai,paused,note,rec_armed=false):
  buttons.file_next.disabled=ai
  buttons.save_seq.disabled=ai or d.shots.is_empty()
  buttons.load_seq.disabled=ai
- if idx<0:details.text=words.first_shot
+ if idx<0:
+  details.text=words.first_shot
+  kf_info.text=words.kf_status%0
+  kf_info.add_theme_color_override("font_color",MUTED)
+  buttons.spline_mode.text=words.spline_catmull
+  buttons.spline_mode.disabled=true
+  buttons.kf_add.disabled=true
+  buttons.kf_pop.disabled=true
+  buttons.kf_clear.disabled=true
  else:
   var s=d.shots[idx]
-  details.text="%s  ·  %s  ·  %d s"%[names[s.kind],moves[s.motion],s.seconds]
+  var kfs: Array=s.get("keyframes",[])
+  var sp=str(s.get("spline","catmull_rom"))
+  kf_info.text=words.kf_status%kfs.size()
+  kf_info.add_theme_color_override("font_color",GOLD if kfs.size()>=2 else MUTED)
+  buttons.spline_mode.text=words.spline_bezier if sp=="bezier" else (words.spline_linear if sp=="linear" else words.spline_catmull)
+  buttons.spline_mode.disabled=ai
+  buttons.kf_add.disabled=ai or kfs.size()>=8
+  buttons.kf_pop.disabled=ai or kfs.is_empty()
+  buttons.kf_clear.disabled=ai or kfs.is_empty()
+  if s.motion==4:
+   details.text="%s  ·  %s (%d)  ·  %d s"%[names[s.kind],moves[4],kfs.size(),s.seconds]
+  else:
+   details.text="%s  ·  %s  ·  %d s"%[names[s.kind],moves[s.motion],s.seconds]
  layout()
