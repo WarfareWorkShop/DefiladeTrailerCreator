@@ -21,6 +21,7 @@ var length_label
 var summary
 var details
 var kf_info
+var ev_info
 var names
 var frames
 var moves
@@ -111,7 +112,7 @@ func setup(strings,preference):
  var h=row(v)
  caption(h,"DEFILADE",16,GOLD)
  caption(h,"TRAILER CREATOR",16)
- caption(h,"  0.4.0",12,MUTED,true)
+ caption(h,"  0.5.0",12,MUTED,true)
  button(h,"exit","×",34)
  h=row(v)
  caption(h,words.language,14,MUTED,true)
@@ -196,6 +197,10 @@ func setup(strings,preference):
  button(h,"kf_add",words.kf_add,98)
  button(h,"kf_pop",words.kf_pop,74)
  button(h,"kf_clear","×",34)
+ h=row(v)
+ ev_info=caption(h,"",13,MUTED,true)
+ button(h,"ev_toggle",words.events_btn,98,true)
+ button(h,"ev_trigger",words.trig_none,146)
  h=row(v)
  button(h,"file_prev","‹",32)
  file_name=LineEdit.new()
@@ -301,4 +306,15 @@ func update_view(d,ai,paused,note,rec_armed=false):
    details.text="%s  ·  %s (%d)  ·  %d s"%[names[s.kind],moves[4],kfs.size(),s.seconds]
   else:
    details.text="%s  ·  %s  ·  %d s"%[names[s.kind],moves[s.motion],s.seconds]
+ var ev_on=d.events_armed or bool(d.events_plan.get("enabled",false))
+ ev_info.text=words.events_on%d.event_cuts if ev_on else words.events_off
+ ev_info.add_theme_color_override("font_color",GOLD if ev_on else MUTED)
+ buttons.ev_toggle.disabled=ai
+ buttons.ev_toggle.set_pressed_no_signal(d.events_armed)
+ var trig_key="trig_none"
+ if idx>=0:
+  var tname=str(d.shots[idx].get("trigger",""))
+  if not tname.is_empty():trig_key="trig_"+tname
+ buttons.ev_trigger.text=words.get(trig_key,words.trig_none)
+ buttons.ev_trigger.disabled=ai or idx<0
  layout()

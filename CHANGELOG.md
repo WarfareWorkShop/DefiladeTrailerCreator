@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.0 — 2027-01-02 (`main`)
+
+### Added
+- **Battle-event detector (`events.gd`)**: throttled (`0.1 s`) state-diff observer detecting `firing` (firing flags or ammo delta), `destruction` (friendly or nearby enemy loss/removal), `arrival` (newly spawned friendly unit or moving 2+ vehicle convoy), and `flyover` (fast friendly helicopter near focus). Includes priority queue (`destruction: 100`, `firing: 80`, `flyover: 70`, `arrival: 60`), per-type/per-unit cooldowns, `1.8 s` TTL expiry, `min_hold` hysteresis, and priority preemption (`+20` margin after `0.75 s`).
+- **Director event coordination & reactive overlays (`director.gd`, `recorder.gd`)**: added per-shot `trigger` (`any`, `firing`, `destruction`, `arrival`, `flyover`) with automatic subject binding, optional top-level `events` plan block (`enabled`, `min_hold`, `cooldown`, `types`), non-destructive reaction overlay cuts that return cleanly to the timeline, and `"event"` marker logging in `markers.csv`/`markers.srt`.
+- **UI, F9 settings & AI bridge (`panel.gd`, `main.gd`, `bridge.gd`, `Director.ps1`, `locales.json`)**: bumped version to `0.5.0`, added inline Events row (`Events · On/Off`, toggle, `Trigger` cycler) with EN/ES key parity, F9 settings `event_director` (`Off`/`On`) and `event_hold` (`2s`/`3s`/`4s`), `events` forwarding in `Director.ps1`, and `events_enabled`/`has_events`/`event_cuts` metadata in `response.json`.
+- **Expanded QA suite (`qa/inspect.gd`, `qa/Test.ps1`)**: `216` headless checks and `227` graphical checks covering event detection, hysteresis, preemption, TTL expiry, triggered-shot auto-binding, non-destructive reactive overlays, atomic validation rejection, UI & JSON save/load round-trip, 300-tick `PERF_EVENTS` benchmark, and `Director.ps1` E2E event-plan loading.
+
+### Fixed
+- Instantiated `modules.events.new()` (rather than passing the script reference) inside `main.gd` `enter()`.
+
+### Validation notes
+- Verified in Godot `4.4.1` (simulated API and units): `216/216` headless (`PERF tick_us=42.2`, `PERF_SPLINE tick_us=43.8`, `PERF_EVENTS tick_us=34.4`) and `227/227` graphical (`PERF tick_us=41.5`, `PERF_SPLINE tick_us=40.7`, `PERF_EVENTS tick_us=33.1`), `0` stderr errors.
+- **Pending**: live skirmish validation in **Defilade + DefiladeSE**.
+
 ## 0.4.0 — 2027-01-02 (`v0.4.0`)
 
 ### Added

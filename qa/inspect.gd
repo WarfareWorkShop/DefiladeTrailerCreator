@@ -7,6 +7,8 @@ class Actor extends Node3D:
  var bay_hidden=false
  var heli=null
  var hp=10
+ var firing=false
+ var ammo=10
  var kind="APC"
 
 var camera
@@ -16,6 +18,8 @@ var lang="es-ES"
 var preference="Auto"
 var recover_pref="Recover"
 var avoid_occlusion_pref="Off"
+var event_director_pref="Off"
+var event_hold_pref="3s"
 var capture_fps="30"
 var capture_height="1080p"
 var capture_format="JPG"
@@ -43,6 +47,8 @@ func get_setting(key,_fallback):
  match key:
   "recover_lost":return recover_pref
   "avoid_occlusion":return avoid_occlusion_pref
+  "event_director":return event_director_pref
+  "event_hold":return event_hold_pref
   "capture_fps":return capture_fps
   "capture_height":return capture_height
   "capture_format":return capture_format
@@ -51,6 +57,8 @@ func set_setting(key,value):
  match key:
   "recover_lost":recover_pref=value
   "avoid_occlusion":avoid_occlusion_pref=value
+  "event_director":event_director_pref=value
+  "event_hold":event_hold_pref=value
   "capture_fps":capture_fps=value
   "capture_height":capture_height=value
   "capture_format":capture_format=value
@@ -888,6 +896,156 @@ func _ready():
  var st1=Time.get_ticks_usec()
  var avg_spline_us=float(st1-st0)/300.0
  print("PERF_SPLINE tick_us=",String.num(avg_spline_us,1))
+ editor.leave()
+
+ # 13. Milestone 0.5.0 checks: Battle-event director & hysteresis
+ soldiers[0].dead=false
+ soldiers[0].firing=false
+ soldiers[0].ammo=10
+ vehicles[0].dead=false
+ vehicles[0].firing=false
+ vehicles[0].ammo=10
+ vehicles[1].dead=false
+ vehicles[1].firing=false
+ vehicles[1].ammo=10
+ vehicles[2].dead=false
+ vehicles[0].global_position=Vector3.ZERO
+ vehicles[1].global_position=Vector3(16,0,0)
+ vehicles[2].global_position=Vector3(-10,12,0)
+ ground_fn=Callable()
+ recover_pref="Recover"
+ avoid_occlusion_pref="Off"
+ event_director_pref="Off"
+ event_hold_pref="3s"
+ editor.enter()
+ r=editor.rig
+ d=editor.director
+
+ # 13a. Pure events.gd detection (firing, destruction, flyover, arrival)
+ var evm=editor.modules.events.new()
+ evm.configure(true,2.0,4.0,["firing","destruction","arrival","flyover"])
+ evm.reset(self,r)
+ evm.note_manual_cut()
+ vehicles[0].firing=true
+ evm.observe(0.12,self,r)
+ vehicles[0].firing=false
+ var firing_inside=evm.consume("firing")
+ check(firing_inside.is_empty(),"hysteresis blocks event inside min_hold")
+ evm.observe(2.1,self,r)
+ check(evm.consume("firing").is_empty(),"stale event past EVENT_TTL expires")
+ soldiers[0].ammo=8
+ evm.observe(0.12,self,r)
+ var ammo_ev=evm.consume("firing")
+ check(not ammo_ev.is_empty() and ammo_ev.type=="firing" and ammo_ev.unit==soldiers[0],"ammo drop triggers firing event")
+ vehicles[1].ammo=9
+ evm.observe(0.12,self,r)
+ check(evm.consume("firing").is_empty(),"type cooldown blocks immediate re-trigger")
+
+ evm.reset(self,r)
+ evm.note_manual_cut()
+ vehicles[2].global_position=Vector3(10,12,0)
+ evm.observe(0.15,self,r)
+ evm.observe(2.1,self,r)
+ vehicles[2].global_position=Vector3(18,12,0)
+ evm.observe(0.15,self,r)
+ var fly_ev=evm.consume("flyover")
+ check(not fly_ev.is_empty() and fly_ev.type=="flyover" and fly_ev.unit==vehicles[2],"fast helicopter triggers flyover")
+
+ evm.reset(self,r)
+ evm.note_manual_cut()
+ var spawned=actor("Reinforcement",0)
+ spawned.global_position=Vector3(24,0,0)
+ soldiers.append(spawned)
+ evm.observe(0.15,self,r)
+ var arr_ev=evm.consume("arrival")
+ check(arr_ev.is_empty(),"arrival held inside min_hold")
+ evm.observe(0.3,self,r)
+ # Priority preemption: destruction (100) vs arrival (60) after 0.75s, not at 0.3s
+ evm.reset(self,r)
+ evm.note_manual_cut()
+ evm.push_event("arrival",vehicles[1],vehicles[1].global_position,2,"Arr")
+ evm._last_cut_time=evm._sim_clock-0.3
+ evm._active_priority=60
+ evm.push_event("destruction",null,Vector3(5,0,0),2,"Boom")
+ check(evm.consume("").is_empty(),"no preemption before MIN_PREEMPT_SEC")
+ evm._last_cut_time=evm._sim_clock-0.8
+ var pre_ev=evm.consume("")
+ check(not pre_ev.is_empty() and pre_ev.type=="destruction","destruction preempts arrival after MIN_PREEMPT_SEC")
+ soldiers.erase(spawned)
+ spawned.queue_free()
+
+ # 13b. Triggered-shot coordination & unit auto-binding
+ vehicles[2].global_position=Vector3(-10,12,0)
+ var trig_plan=[
+  {"kind":"vehicle","unit":str(vehicles[0].get_instance_id()),"frame":"action","motion":"hold","seconds":5},
+  {"kind":"air","frame":"wide","motion":"orbit","seconds":4,"trigger":"flyover"}
+ ]
+ check(d.load_plan(trig_plan)=="ok","load triggered shot plan")
+ check(d.begin(),"begin triggered shot plan")
+ d.tick(3.1)
+ vehicles[2].global_position=Vector3(8,12,0)
+ d.tick(0.15)
+ check(d.index==1 and d.event_cuts==1 and d.shots[1].unit==vehicles[2],"flyover trigger cuts to shot 2 and binds helicopter")
+ editor.stop("stopped")
+
+ # 13c. Reactive overlay mode (non-destructive cut -> return -> done)
+ vehicles[0].dead=false
+ vehicles[1].dead=false
+ vehicles[2].global_position=Vector3(-10,12,0)
+ var react_plan=[
+  {"kind":"free","frame":"wide","motion":"hold","seconds":2}
+ ]
+ var react_cfg={"enabled":true,"min_hold":1.0,"cooldown":4.0,"types":["destruction","firing","flyover","arrival"]}
+ check(d.load_plan(react_plan,null,react_cfg)=="ok","load reactive events plan")
+ check(d.begin(),"begin reactive events plan")
+ d.tick(1.1)
+ vehicles[1].dead=true
+ d.tick(0.15)
+ check(d.event_cuts>=1 and not d._reaction.is_empty() and d.last_event.type=="destruction","reactive destruction starts overlay cut")
+ check(d.shots.size()==1 and d.shots[0].kind==0,"reactive overlay preserves original shots")
+ d.tick(3.1)
+ check(d._reaction.is_empty(),"reactive overlay returns to sequence")
+ check(d.tick(2.1)=="done","reactive sequence finishes cleanly")
+ editor.stop("done")
+ check(editor.ui.status.text.find("1")>=0,"done status reports event cut count")
+ vehicles[1].dead=false
+
+ # 13d. Atomic validation rejection
+ check(d.load_plan([{"kind":"free","frame":"wide","trigger":"explode"}])=="invalid_trigger","reject invalid trigger")
+ check(d.load_plan([{"kind":"free","frame":"wide"}],null,{"bogus":true})=="unknown_events_field","reject unknown events field")
+ check(d.load_plan([{"kind":"free","frame":"wide"}],null,{"min_hold":0.1})=="invalid_events","reject invalid min_hold")
+ check(d.load_plan([{"kind":"free","frame":"wide"}],null,{"cooldown":99})=="invalid_events","reject invalid cooldown")
+ check(d.load_plan([{"kind":"free","frame":"wide"}],null,{"types":["invalid"]})=="invalid_events","reject invalid event types")
+ check(d.events_plan.get("enabled",false)==true and d.shots.size()==1,"atomic reject preserves prior events_plan")
+
+ # 13e. Manual UI & JSON save/load round-trip
+ await get_tree().process_frame
+ await get_tree().process_frame
+ await click_button(editor.ui.buttons.ev_toggle)
+ check(d.events_armed,"ev_toggle arms reactive events")
+ editor.action("ev_trigger")
+ check(d.shots[0].trigger=="any","ev_trigger cycles to any")
+ editor.action("ev_trigger")
+ check(d.shots[0].trigger=="firing","ev_trigger cycles to firing")
+ editor.ui.file_name.text="events_test"
+ editor.action("save_seq")
+ d.shots=[]
+ d.index=-1
+ d.events_plan={}
+ editor.action("load_seq")
+ check(d.shots.size()==1 and d.shots[0].trigger=="firing" and d.events_plan.get("enabled",false)==true,"save/load preserves trigger and events_plan")
+ await click_button(editor.ui.buttons.ev_toggle)
+ check(not d.events_armed,"ev_toggle disarms reactive events")
+
+ # 13f. 300-tick event-director playback micro-benchmark
+ check(d.load_plan(trig_plan,null,react_cfg)=="ok","benchmark events plan")
+ editor.action("play")
+ var et0=Time.get_ticks_usec()
+ for frame_i in 300:
+  editor._process(0.016)
+ var et1=Time.get_ticks_usec()
+ var avg_ev_us=float(et1-et0)/300.0
+ print("PERF_EVENTS tick_us=",String.num(avg_ev_us,1))
  editor.leave()
 
  print("QA ",checks," checks, failures=",failed)

@@ -68,6 +68,9 @@ try {
     '{"shots":[{"kind":"free","frame":"wide","motion":"path","spline":"catmull_rom","seconds":3,"keyframes":[{"eye":[0,4,10],"focus":[0,1,0],"fov":45,"speed":1},{"eye":[6,5,2],"focus":[2,1,0],"fov":34,"speed":0.5},{"eye":[2,3,-10],"focus":[0,1,0],"fov":28,"speed":0.25}]}]}' | Set-Content "$work/path-plan.json" -Encoding utf8
     $pathLoaded = & $tool plan "$work/path-plan.json" -Mailbox $box | ConvertFrom-Json
     if ($pathLoaded.shots[0].motion -ne 'path' -or $pathLoaded.shots[0].spline -ne 'catmull_rom' -or $pathLoaded.shots[0].keyframes.Count -ne 3) {throw 'Bad 0.4 spline path plan'}
+    '{"shots":[{"kind":"vehicle","frame":"action","motion":"hold","seconds":4},{"kind":"air","frame":"wide","motion":"orbit","seconds":4,"trigger":"flyover"}],"events":{"enabled":true,"min_hold":2.0,"types":["firing","destruction","flyover"]}}' | Set-Content "$work/events-plan.json" -Encoding utf8
+    $evLoaded = & $tool plan "$work/events-plan.json" -Mailbox $box | ConvertFrom-Json
+    if (!$evLoaded.has_events -or $evLoaded.shots[1].trigger -ne 'flyover') {throw 'Bad 0.5 events plan'}
     $loaded = & $tool plan "$work/plan.json" -Mailbox $box | ConvertFrom-Json
     if ($loaded.shots.Count -ne 2) {throw 'Bad plan restore'}
     '{"shots":{"kind":"free","frame":"wide"}}' | Set-Content "$work/nonarray.json" -Encoding utf8
