@@ -1,4 +1,4 @@
-# Defilade Trailer Creator · Director agent · 0.3.0
+# Defilade Trailer Creator · Director agent · 0.4.0
 
 Follow this guide when the player asks you to design, edit or direct shots. For code changes, work on the project and its QA suite. Do not start a match or publish content as part of a code change.
 
@@ -57,12 +57,14 @@ Supply a JSON object with a `shots` array of 1–12 objects. The maximum request
 | kind | Required. free, infantry, vehicle, air |
 | frame | Required. wide, action, close |
 | unit | Optional unit ID from status as a string. Omit for free shots |
-| motion | hold, push, orbit, pull. Defaults to hold |
+| motion | hold, push, orbit, pull, path. Defaults to hold (or path when keyframes are present) |
 | seconds | Whole seconds from 1 to 15. Defaults to 4 |
 | speed | 0.25, 0.5 or 1. Defaults to 1 |
 | fov | Vertical field of view from 20 to 85 degrees. Defaults to the frame preset |
 | fov_end | Optional ending vertical FOV from 20 to 85 degrees. Defaults to `fov` |
 | orbit_dir | Optional orbit direction: `1` or `-1`. Defaults to `1` |
 | easing | Optional curve: smooth, linear, ease_in, ease_out. Defaults to smooth |
+| spline | Optional path curve: catmull_rom, bezier, linear. Defaults to catmull_rom |
+| keyframes | Optional array of 2–8 objects (`eye` `[x,y,z]` required; optional `focus`, `fov` `20..85`, `speed` `0.25/0.5/1`, `t` strictly increasing `0..1`, `handle_in`, `handle_out`). Anchor-relative for unit shots; world-space for `free` shots |
 
 Use friendly units already present in the match. Do not change game settings or try to reconnect after the player disconnects the agent.

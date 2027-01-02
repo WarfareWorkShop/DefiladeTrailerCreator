@@ -23,6 +23,7 @@ var pitch := 0.0
 var velocity := Vector3.ZERO
 var avoid_occlusion := false
 var _target_focus := Vector3.ZERO
+var _anchor := Vector3.ZERO
 var _tracked_heading := 0.0
 var _has_heading := false
 var _eye_lift := 0.0
@@ -137,6 +138,7 @@ func choose(unit: Node3D,kind: int):
  group=kind
  focus=unit.global_position+Vector3.UP*HEIGHTS[kind]
  _target_focus=focus
+ _anchor=focus
  _reset_tracking_state()
  _sync_heading()
  frame(1 if was_free or framing<0 else framing)
@@ -147,6 +149,29 @@ func recover_to(unit: Node3D,kind: int):
  _target_focus=unit.global_position+Vector3.UP*HEIGHTS[kind]
  _sync_heading()
  _recovery_blend=0.85
+
+func track_anchor(dt: float) -> Vector3:
+ if group==0 or not valid_unit(subject):return _anchor
+ var goal=subject.global_position+Vector3.UP*HEIGHTS[group]
+ _target_focus=goal
+ if dt<=0.0:
+  _anchor=goal
+  _recovery_blend=0.0
+ else:
+  var track_rate=4.5 if _recovery_blend>0.0 else 10.0
+  if _recovery_blend>0.0:_recovery_blend=maxf(0.0,_recovery_blend-dt)
+  _anchor=_anchor.lerp(goal,1.0-exp(-track_rate*dt))
+ return _anchor
+
+func apply_pose(target_eye: Vector3, target_focus: Vector3, target_fov: float, dt: float = 0.0):
+ focus=target_focus
+ _target_focus=target_focus
+ lens.fov=clampf(target_fov,20.0,85.0)
+ var offset=target_eye-target_focus
+ distance=maxf(0.5,offset.length())
+ yaw=atan2(offset.x,offset.z)
+ pitch=clampf(asin(clampf(offset.y/distance,-1.0,1.0)),-1.51,1.51)
+ refresh(dt)
 
 func detach():
  subject=null

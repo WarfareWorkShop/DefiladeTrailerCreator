@@ -3,7 +3,8 @@ extends RefCounted
 # A shot stores a pose, never a copy of the battle. Both editors use the same cuts.
 const KINDS=["free","infantry","vehicle","air"]
 const FRAMES=["wide","action","close"]
-const MOVES=["hold","push","orbit","pull"]
+const MOVES=["hold","push","orbit","pull","path"]
+const SPLINES=["catmull_rom","bezier","linear"]
 const EASINGS=["smooth","linear","ease_in","ease_out"]
 const RATES=[0.25,0.5,1.0]
 const LIMIT=12
@@ -22,16 +23,109 @@ var audio_plan={}
 var _base_yaw=0.0
 var rig
 var api
+var spline_mod
 
-func setup(camera_rig,a):
+func setup(camera_rig,a,spline_ref=null):
  rig=camera_rig
  api=a
+ spline_mod=spline_ref
 
 func snapshot():
  return {"kind":rig.group,"unit":rig.subject,"focus":rig.focus,"frame":rig.framing,
   "yaw":rig.yaw,"pitch":rig.pitch,"distance":rig.distance,"fov":rig.lens.fov,
   "fov_end":rig.lens.fov,"orbit_dir":1,"easing":"smooth",
-  "seconds":seconds,"motion":motion,"speed":speed}
+  "spline":"catmull_rom","keyframes":[],
+  "seconds":seconds,"motion":motion,"speed":_snap_rate(float(speed))}
+
+func _shot_eye(s: Dictionary) -> Vector3:
+ var off=Vector3(sin(float(s.yaw))*cos(float(s.pitch)),sin(float(s.pitch)),cos(float(s.yaw))*cos(float(s.pitch)))*float(s.distance)
+ return s.focus+off
+
+func _current_anchor(s: Dictionary) -> Vector3:
+ if s.kind==0:return Vector3.ZERO
+ if rig!=null and rig.valid_unit(s.unit):
+  return s.unit.global_position+Vector3.UP*rig.HEIGHTS[s.kind]
+ return s.focus
+
+func _redistribute_kf_times(kfs: Array):
+ var n=kfs.size()
+ if n==0:return
+ if n==1:
+  kfs[0]["t"]=0.0
+  return
+ for i in n:
+  kfs[i]["t"]=float(i)/float(n-1)
+
+func _snap_rate(v: float) -> float:
+ var best=RATES[0]
+ var best_d=absf(v-best)
+ for r in RATES:
+  var d=absf(v-r)
+  if d<best_d:
+   best=r
+   best_d=d
+ return best
+
+func add_keyframe() -> String:
+ if index<0 or index>=shots.size():return "missing"
+ var s=shots[index]
+ var kfs: Array=s.get("keyframes",[]).duplicate(true)
+ if kfs.size()>=8:return "kf_max"
+ var anchor=_current_anchor(s)
+ var cur_eye=rig.lens.global_position-anchor
+ var cur_focus=rig.focus-anchor
+ var cur_rate=_snap_rate(float(speed))
+ if kfs.is_empty():
+  var first_eye=_shot_eye(s)-anchor
+  var first_focus=s.focus-anchor
+  var first_rate=_snap_rate(float(s.speed))
+  kfs.append({"eye":first_eye,"focus":first_focus,"fov":float(s.fov),"speed":first_rate,"t":0.0})
+  if cur_eye.distance_to(first_eye)>0.05 or cur_focus.distance_to(first_focus)>0.05 or absf(rig.lens.fov-float(s.fov))>0.5:
+   kfs.append({"eye":cur_eye,"focus":cur_focus,"fov":float(rig.lens.fov),"speed":cur_rate,"t":1.0})
+ else:
+  kfs.append({"eye":cur_eye,"focus":cur_focus,"fov":float(rig.lens.fov),"speed":cur_rate,"t":1.0})
+ _redistribute_kf_times(kfs)
+ s["keyframes"]=kfs
+ if not s.has("spline"):s["spline"]="catmull_rom"
+ if kfs.size()>=2:
+  s["motion"]=4
+  motion=4
+ return "ok"
+
+func pop_keyframe() -> bool:
+ if index<0 or index>=shots.size():return false
+ var s=shots[index]
+ var kfs: Array=s.get("keyframes",[])
+ if kfs.is_empty():return false
+ kfs.pop_back()
+ if kfs.size()<2:
+  s["keyframes"]=[]
+  if s.motion==4:
+   s["motion"]=0
+   motion=0
+ else:
+  _redistribute_kf_times(kfs)
+  s["keyframes"]=kfs
+ return true
+
+func clear_keyframes() -> bool:
+ if index<0 or index>=shots.size():return false
+ var s=shots[index]
+ var had=not s.get("keyframes",[]).is_empty() or s.motion==4
+ s["keyframes"]=[]
+ if s.motion==4:
+  s["motion"]=0
+  motion=0
+ return had
+
+func cycle_spline() -> String:
+ if index<0 or index>=shots.size():return "catmull_rom"
+ var s=shots[index]
+ var cur=str(s.get("spline","catmull_rom"))
+ var pos=SPLINES.find(cur)
+ var next_mode=SPLINES[posmod(pos+1,SPLINES.size())]
+ s["spline"]=next_mode
+ return next_mode
 
 func append():
  if shots.size()>=LIMIT:return
@@ -79,6 +173,7 @@ func cue(i, allow_recover: bool = false):
  rig._reset_tracking_state()
  if held:
   rig.detach_hold(target_focus)
+  rig._anchor=target_focus
  else:
   rig.group=kind
   rig.subject=unit
@@ -87,12 +182,13 @@ func cue(i, allow_recover: bool = false):
    target_focus=unit.global_position+Vector3.UP*rig.HEIGHTS[kind]
   rig.focus=target_focus
   rig._target_focus=target_focus
+  rig._anchor=target_focus
   rig._sync_heading()
  motion=s.motion
  seconds=s.seconds
  speed=s.speed
  _base_yaw=s.yaw
- if not held and s.frame>=0 and kind!=0:
+ if not held and s.frame>=0 and kind!=0 and motion!=4:
   _base_yaw=rig.best_slope_yaw(s.yaw,s.pitch,s.distance,target_focus)
  rig.yaw=_base_yaw
  animate(0.0,0.0)
@@ -103,6 +199,12 @@ func animate(t, dt: float = 0.0):
  var s=shots[index]
  var clamped=clampf(t,0.0,1.0)
  var e=ease_value(clamped,s.get("easing","smooth"))
+ if motion==4 and spline_mod!=null and s.get("keyframes",[]).size()>=2:
+  var pt=spline_mod.sample(s.keyframes,str(s.get("spline","catmull_rom")),e)
+  var anchor=Vector3.ZERO if s.kind==0 else (rig.track_anchor(dt) if rig.group!=0 and rig.valid_unit(rig.subject) else rig._anchor)
+  speed=float(pt.speed)
+  rig.apply_pose(anchor+pt.eye,anchor+pt.focus,float(pt.fov),dt)
+  return
  var factor=1.0
  if motion==1:factor=1.0-0.29*e
  elif motion==3:factor=1.0+0.35*e
@@ -171,8 +273,90 @@ func plan_info():
   if absf(fov_finish-float(s.fov))>0.01:entry["fov_end"]=fov_finish
   if orbit_dir!=1:entry["orbit_dir"]=orbit_dir
   if easing_name!="smooth":entry["easing"]=easing_name
+  var kfs: Array=s.get("keyframes",[])
+  if kfs.size()>=2:
+   entry["spline"]=str(s.get("spline","catmull_rom"))
+   entry["keyframes"]=_serialize_keyframes(kfs)
   result.append(entry)
  return result
+
+func _vec3_from_array(v):
+ if not v is Array or v.size()!=3:return null
+ if not number(v[0]) or not number(v[1]) or not number(v[2]):return null
+ return Vector3(float(v[0]),float(v[1]),float(v[2]))
+
+func _serialize_keyframes(kfs: Array) -> Array:
+ var out=[]
+ for kf in kfs:
+  var eye: Vector3=kf.eye
+  var foc: Vector3=kf.focus
+  var item={
+   "eye":[eye.x,eye.y,eye.z],
+   "focus":[foc.x,foc.y,foc.z],
+   "fov":float(kf.fov),
+   "speed":float(kf.speed),
+   "t":float(kf.t)
+  }
+  if kf.has("handle_in") and kf.handle_in is Vector3:
+   var hi: Vector3=kf.handle_in
+   item["handle_in"]=[hi.x,hi.y,hi.z]
+  if kf.has("handle_out") and kf.handle_out is Vector3:
+   var ho: Vector3=kf.handle_out
+   item["handle_out"]=[ho.x,ho.y,ho.z]
+  out.append(item)
+ return out
+
+func _validate_keyframes(raw_kfs, default_focus: Vector3, default_fov: float, default_speed: float) -> Dictionary:
+ if not raw_kfs is Array or raw_kfs.size()<2 or raw_kfs.size()>8:
+  return {"error":"invalid_keyframes","value":[]}
+ var allowed=["eye","focus","fov","speed","t","handle_in","handle_out"]
+ var out=[]
+ var has_t_count=0
+ for item in raw_kfs:
+  if not item is Dictionary:return {"error":"invalid_keyframes","value":[]}
+  for key in item:
+   if not key in allowed:return {"error":"unknown_keyframe_field","value":[]}
+  if not item.has("eye"):return {"error":"invalid_keyframes","value":[]}
+  var eye=_vec3_from_array(item.get("eye"))
+  if eye==null:return {"error":"invalid_keyframes","value":[]}
+  var foc=default_focus
+  if item.has("focus"):
+   foc=_vec3_from_array(item.get("focus"))
+   if foc==null:return {"error":"invalid_keyframes","value":[]}
+  var kf_fov=item.get("fov",default_fov)
+  if not number(kf_fov) or float(kf_fov)<20.0 or float(kf_fov)>85.0:
+   return {"error":"invalid_fov","value":[]}
+  var kf_speed=item.get("speed",default_speed)
+  if not number(kf_speed) or not float(kf_speed) in RATES:
+   return {"error":"invalid_speed","value":[]}
+  var entry={"eye":eye,"focus":foc,"fov":float(kf_fov),"speed":float(kf_speed),"t":-1.0}
+  if item.has("t"):
+   var tv=item.get("t")
+   if not number(tv) or float(tv)<0.0 or float(tv)>1.0:
+    return {"error":"invalid_keyframes","value":[]}
+   entry["t"]=float(tv)
+   has_t_count+=1
+  if item.has("handle_in"):
+   var hi=_vec3_from_array(item.get("handle_in"))
+   if hi==null:return {"error":"invalid_keyframes","value":[]}
+   entry["handle_in"]=hi
+  if item.has("handle_out"):
+   var ho=_vec3_from_array(item.get("handle_out"))
+   if ho==null:return {"error":"invalid_keyframes","value":[]}
+   entry["handle_out"]=ho
+  out.append(entry)
+ var n=out.size()
+ if has_t_count==0:
+  for i in n:out[i]["t"]=float(i)/float(n-1)
+ elif has_t_count!=n:
+  return {"error":"invalid_keyframes","value":[]}
+ else:
+  if absf(float(out[0]["t"]))>0.0001 or absf(float(out[n-1]["t"])-1.0)>0.0001:
+   return {"error":"invalid_keyframes","value":[]}
+  for i in range(1,n):
+   if float(out[i]["t"])<=float(out[i-1]["t"]):
+    return {"error":"invalid_keyframes","value":[]}
+ return {"error":"ok","value":out}
 
 func number(v):
  return (v is float or v is int) and is_finite(v)
@@ -242,13 +426,16 @@ func load_plan(data, audio_spec = null):
  for item in data:
   if not item is Dictionary:return "invalid_shot"
   for key in item:
-   if not key in ["kind","unit","frame","motion","seconds","speed","fov","fov_end","orbit_dir","easing"]:return "unknown_field"
+   if not key in ["kind","unit","frame","motion","seconds","speed","fov","fov_end","orbit_dir","easing","spline","keyframes"]:return "unknown_field"
   var k=KINDS.find(item.get("kind"))
   var f=FRAMES.find(item.get("frame"))
-  var m=MOVES.find(item.get("motion","hold"))
+  var default_motion="path" if item.has("keyframes") else "hold"
+  var m=MOVES.find(item.get("motion",default_motion))
   var length=item.get("seconds",4)
   var rate=item.get("speed",1.0)
   if k<0 or f<0 or m<0:return "invalid_preset"
+  if item.has("keyframes") and item.has("motion") and item.get("motion")!="path":return "invalid_preset"
+  if m==4 and not item.has("keyframes"):return "invalid_keyframes"
   if not number(length) or length<1 or length>15 or floor(length)!=length:return "invalid_duration"
   if not number(rate) or not float(rate) in RATES:return "invalid_speed"
   var unit=null
@@ -271,11 +458,19 @@ func load_plan(data, audio_spec = null):
   if not number(orbit_dir) or (float(orbit_dir)!=1.0 and float(orbit_dir)!=-1.0):return "invalid_orbit_dir"
   var easing_name=item.get("easing","smooth")
   if not easing_name is String or not easing_name in EASINGS:return "invalid_easing"
+  var spline_name=item.get("spline","catmull_rom")
+  if not spline_name is String or not spline_name in SPLINES:return "invalid_spline"
   var shot_focus=origin if k==0 else unit.global_position+Vector3.UP*rig.HEIGHTS[k]
+  var kfs=[]
+  if item.has("keyframes"):
+   var kf_res=_validate_keyframes(item.get("keyframes"),origin if k==0 else Vector3.ZERO,float(fov),float(rate))
+   if kf_res.error!="ok":return kf_res.error
+   kfs=kf_res.value
   pending.append({"kind":k,"unit":unit,"focus":shot_focus,"frame":f,
    "yaw":atan2(offset.x,offset.z),"pitch":asin(offset.y/offset.length()),
    "distance":offset.length(),"fov":float(fov),"fov_end":float(fov_end),
    "orbit_dir":int(orbit_dir),"easing":easing_name,
+   "spline":spline_name,"keyframes":kfs,
    "seconds":int(length),"speed":float(rate),"motion":m})
  shots=pending
  audio_plan=audio_check.value
@@ -315,7 +510,7 @@ func export_sequence() -> Dictionary:
   if s.kind!=0 and rig!=null and rig.valid_unit(s.unit):
    id=str(s.unit.get_instance_id())
   var fpos: Vector3=s.focus
-  out.append({
+  var entry={
    "kind":KINDS[s.kind],
    "unit":id,
    "frame":FRAMES[s.frame] if s.frame>=0 else "custom",
@@ -332,8 +527,13 @@ func export_sequence() -> Dictionary:
     "pitch":float(s.pitch),
     "distance":float(s.distance)
    }
-  })
- var doc={"version":"0.3.0","shots":out}
+  }
+  var kfs: Array=s.get("keyframes",[])
+  if kfs.size()>=2:
+   entry["spline"]=str(s.get("spline","catmull_rom"))
+   entry["keyframes"]=_serialize_keyframes(kfs)
+  out.append(entry)
+ var doc={"version":"0.4.0","shots":out}
  if not audio_plan.is_empty():
   doc["audio"]=audio_plan.duplicate(true)
  return doc
@@ -350,16 +550,21 @@ func import_sequence(payload) -> Dictionary:
  var lists={}
  var origin=rig.focus if rig!=null else Vector3.ZERO
  var reassigned=0
- var allowed=["kind","unit","frame","motion","seconds","speed","fov","fov_end","orbit_dir","easing","pose"]
+ var allowed=["kind","unit","frame","motion","seconds","speed","fov","fov_end","orbit_dir","easing","pose","spline","keyframes"]
  for item in data:
   if not item is Dictionary:return {"ok":false,"error":"invalid_shot"}
   for key in item:
    if not key in allowed:return {"ok":false,"error":"unknown_field"}
   var k=KINDS.find(item.get("kind"))
-  var m=MOVES.find(item.get("motion","hold"))
+  var default_motion="path" if item.has("keyframes") else "hold"
+  var m=MOVES.find(item.get("motion",default_motion))
   var length=item.get("seconds",4)
   var rate=item.get("speed",1.0)
   if k<0 or m<0:return {"ok":false,"error":"invalid_preset"}
+  if item.has("keyframes") and item.has("motion") and item.get("motion")!="path":
+   return {"ok":false,"error":"invalid_preset"}
+  if m==4 and not item.has("keyframes"):
+   return {"ok":false,"error":"invalid_keyframes"}
   if not number(length) or length<1 or length>15 or floor(length)!=length:
    return {"ok":false,"error":"invalid_duration"}
   if not number(rate) or not float(rate) in RATES:
@@ -429,14 +634,23 @@ func import_sequence(payload) -> Dictionary:
   var easing_name=item.get("easing","smooth")
   if not easing_name is String or not easing_name in EASINGS:
    return {"ok":false,"error":"invalid_easing"}
+  var spline_name=item.get("spline","catmull_rom")
+  if not spline_name is String or not spline_name in SPLINES:
+   return {"ok":false,"error":"invalid_spline"}
   var final_yaw=pose_yaw if has_pose else atan2(offset.x,offset.z)
   var final_pitch=pose_pitch if has_pose else asin(offset.y/offset.length())
   var final_dist=pose_dist if has_pose else offset.length()
   var shot_focus=(pose_focus if has_focus else origin) if shot_k==0 else unit.global_position+Vector3.UP*rig.HEIGHTS[shot_k]
+  var kfs=[]
+  if item.has("keyframes"):
+   var kf_res=_validate_keyframes(item.get("keyframes"),shot_focus if shot_k==0 else Vector3.ZERO,float(fov),float(rate))
+   if kf_res.error!="ok":return {"ok":false,"error":kf_res.error}
+   kfs=kf_res.value
   pending.append({"kind":shot_k,"unit":unit,"focus":shot_focus,"frame":f,
    "yaw":final_yaw,"pitch":final_pitch,"distance":final_dist,
    "fov":float(fov),"fov_end":float(fov_end),
    "orbit_dir":int(orbit_dir),"easing":easing_name,
+   "spline":spline_name,"keyframes":kfs,
    "seconds":int(length),"speed":float(rate),"motion":m})
  shots=pending
  audio_plan=audio_check.value

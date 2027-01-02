@@ -3,7 +3,7 @@
   "name": "Defilade Trailer Creator",
   "short_name": "Trailer Creator",
   "author": "Warfare WorkShop",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "entry": "main.gd",
   "priority": 700,
   "depends": [],

@@ -95,7 +95,7 @@ func step(dt: float, host, director_ref):
   _last_shot=director_ref.index
   var label="shot_%02d"%(_last_shot+1)
   note_event("cut",label,_last_shot,director_ref.speed)
- if absf(float(director_ref.speed)-_last_speed)>0.001:
+ if absf(float(director_ref.speed)-_last_speed)>0.05:
   _last_speed=float(director_ref.speed)
   note_event("speed","%sx"%String.num(_last_speed,2),director_ref.index,_last_speed)
  if elapsed<_next_capture:return
@@ -255,7 +255,7 @@ func finish(reason: String, director_ref) -> Dictionary:
   if _thread.is_started():_thread.wait_to_finish()
  var err_count=_write_errors
  var meta={
-  "version":"0.3.0",
+  "version":"0.4.0",
   "take_id":take_id,
   "reason":reason,
   "fps":target_fps,

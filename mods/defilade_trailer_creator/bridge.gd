@@ -33,7 +33,7 @@ func publish(file,data):
  return ok
 
 func sync_language(locale):
- return publish("session.json",{"session":session,"version":"0.3.0","language":locale})
+ return publish("session.json",{"session":session,"version":"0.4.0","language":locale})
 
 func open(locale):
  if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))!=OK:return false
